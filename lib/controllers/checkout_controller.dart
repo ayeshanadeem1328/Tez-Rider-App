@@ -88,11 +88,13 @@ class CheckoutController extends GetxController {
   double get grandTotal =>
       (cart.totalPrice + totalDeliveryFee + submissionFee - couponDiscount.value).clamp(0, double.infinity).toDouble();
 
-  bool get hasMedicineItems => cart.cartItems.any((item) {
-        final id = item['product_id']?.toString();
-        final product = id == null ? null : _products.products.firstWhereOrNull((p) => p.id == id);
-        return CheckoutMath.isMedicineCategory(product?.category ?? item['category']?.toString() ?? '');
-      });
+  bool get hasMedicineItems => cart.cartItems.any(_itemIsMedicine);
+
+  bool _itemIsMedicine(Map item) {
+    final id = item['product_id']?.toString();
+    final product = id == null ? null : _products.products.firstWhereOrNull((p) => p.id == id);
+    return CheckoutMath.isMedicineCategory(product?.category ?? item['category']?.toString() ?? '');
+  }
 
   /// Medicines need a prescription; everyday pharmacy items (masks, bandages)
   /// don't. Follows the product's flag, which the server also enforces.
@@ -103,7 +105,9 @@ class CheckoutController extends GetxController {
     if (product != null) return product.requiresPrescription;
     // Product not loaded: decide like the server would.
     final name = (item['name'] ?? '').toString();
-    return CheckoutMath.isMedicineCategory(item['category']?.toString() ?? '') &&
+    // Same rule as the server (tez_is_medicine_category): medic / pharma.
+    final cat = (item['category']?.toString() ?? '').toLowerCase();
+    return (cat.contains('medic') || cat.contains('pharma')) &&
         !OtcItems.isOverTheCounter(name);
   }
 
@@ -465,8 +469,8 @@ class CheckoutController extends GetxController {
             'Please tick the medicine responsibility declaration. A prescription photo is optional.'.tr);
         return const [];
       }
-      // The optional photo only matters for medicines a pharmacy must review.
-      final bytes = hasPrescriptionItems ? prescriptionImage.value : null;
+      // Optional photo, sent to every pharmacy whose medicines are ordered.
+      final bytes = needsPrescriptionOrDeclaration ? prescriptionImage.value : null;
       if (bytes != null) {
         prescriptionUploading.value = true;
         try {
@@ -558,9 +562,11 @@ class CheckoutController extends GetxController {
 
       for (var g = 0; g < shares.length; g++) {
         for (final entry in shares[g].group.entries) {
-          // Store orders with prescription medicines go to the pharmacy for
-          // review: with the photo, or with the customer's declaration.
-          final needsRx = entry.value.any(_itemNeedsPrescription);
+          // The pharmacy reviews (accepts or rejects) its part of the order when
+          // a medicine needs a prescription (with the photo, or the declaration
+          // only), and whenever the customer attached a prescription photo.
+          final needsRx = entry.value.any(_itemNeedsPrescription) ||
+              (prescriptionPath != null && entry.value.any(_itemIsMedicine));
           final vendorOrderId = await CheckoutService.createVendorOrder(
             orderId: orderIds[g].toString(),
             vendorId: entry.key,

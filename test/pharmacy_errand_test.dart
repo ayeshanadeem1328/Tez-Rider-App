@@ -1,3 +1,4 @@
+import 'package:flutter_application_1/models/checkout_models.dart';
 import 'package:flutter_application_1/models/personal_errand_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,6 +11,15 @@ void main() {
     expect(ErrandCategories.all, contains('Pharmacy'));
     expect(ErrandCategories.emoji('Pharmacy'), '💊');
     expect(ErrandServiceType.forCategory('Pharmacy').id, 'pharmacy');
+  });
+
+  test('checkout asks for the medicine declaration in every medicine category', () {
+    for (final c in ['Pharmacy', 'Medicines', 'Medical Store', 'Pharma', 'Health & Care', 'Dawai']) {
+      expect(CheckoutMath.isMedicineCategory(c), isTrue, reason: c);
+    }
+    for (final c in ['Food', 'Grocery', 'Thrift', 'Ice Cream']) {
+      expect(CheckoutMath.isMedicineCategory(c), isFalse, reason: c);
+    }
   });
 
   test('only pharmacy errands are treated as medicine errands', () {

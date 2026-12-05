@@ -103,6 +103,8 @@ class CheckoutMath {
 
   static bool isMedicineCategory(String category) {
     final c = category.toLowerCase();
-    return c.contains('medicine') || c.contains('pharmacy') || c.contains('medic');
+    // "Pharmacy", "Medicines", "Medical store", "Pharma", "Health" (Urdu: dawa / dawai).
+    return c.contains('medic') || c.contains('pharma') || c.contains('health') ||
+        c.contains('drug') || c.contains('dawa') || c.contains('دوا');
   }
 }

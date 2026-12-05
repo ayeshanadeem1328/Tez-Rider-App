@@ -5,7 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../controllers/checkout_controller.dart';
 import 'checkout_contact_section.dart';
 
-/// Shown at checkout when the cart holds a medicine that needs a prescription.
+/// Shown at checkout whenever the cart holds a medicine.
 /// The photo is OPTIONAL; the responsibility declaration below
 /// (CheckoutMedicineSection) is always required. The pharmacy reviews the
 /// order (with the photo, or the declaration only) and accepts or rejects it.
@@ -18,7 +18,7 @@ class CheckoutPrescriptionSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      if (!ctrl.hasPrescriptionItems) return const SizedBox.shrink();
+      if (!ctrl.needsPrescriptionOrDeclaration) return const SizedBox.shrink();
       final bytes = ctrl.prescriptionImage.value;
       final met = bytes != null;
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
