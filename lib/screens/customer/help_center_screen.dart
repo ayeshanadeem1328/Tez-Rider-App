@@ -47,7 +47,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen>
     },
     {
       'q': 'What payment methods are accepted?',
-      'a': 'TezRider currently operates on Cash on Delivery (COD). You pay cash directly to your rider after sharing your 4-digit delivery OTP.',
+      'a': 'TezRider currently operates on Cash on Delivery (COD). You pay cash directly to your rider after sharing your 6-digit delivery OTP.',
       'icon': '💵',
     },
     {
