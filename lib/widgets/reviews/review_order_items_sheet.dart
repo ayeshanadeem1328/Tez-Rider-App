@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../core/dynamic_translator.dart';
 
 import '../../services/product_review_service.dart';
 import '../app_network_image.dart';
@@ -113,7 +114,7 @@ class _ReviewOrderItemsSheetState extends State<ReviewOrderItemsSheet> {
                             : AppNetworkImage(imageUrl: p.imageUrl!, fit: BoxFit.cover, memCacheWidth: 150),
                       ),
                     ),
-                    title: Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    title: Text(p.name.trd, maxLines: 2, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                     subtitle: rated
                         ? Padding(

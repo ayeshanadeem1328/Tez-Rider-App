@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../core/dynamic_translator.dart';
 
 import '../../models/product_model.dart';
 
@@ -88,9 +89,9 @@ Future<bool> confirmMultipleVendors({
                     return Card(
                       child: ListTile(
                         leading: const Icon(Icons.store),
-                        title: Text(product.name),
+                        title: Text(product.name.trd),
                         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(product.category),
+                          Text(product.category.trd),
                           Text('Vendor ID: ${product.vendorId}'),
                           Text('PKR ${product.price}'),
                         ]),

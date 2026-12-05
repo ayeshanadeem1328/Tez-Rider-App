@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../../core/dynamic_translator.dart';
 
 import '../../services/product_review_service.dart';
 
@@ -146,7 +147,7 @@ class _WriteReviewSheetState extends State<WriteReviewSheet> {
             const SizedBox(height: 16),
             Text('Rate this product'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
-            Text(widget.productName, maxLines: 2, overflow: TextOverflow.ellipsis,
+            Text(widget.productName.trd, maxLines: 2, overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: scheme.onSurface.withValues(alpha: 0.65))),
             const SizedBox(height: 16),
             Center(child: StarRatingInput(value: _rating, onChanged: (v) => setState(() => _rating = v), size: 40)),

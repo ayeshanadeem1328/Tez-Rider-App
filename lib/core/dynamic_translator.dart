@@ -31,6 +31,7 @@ class DynamicTranslator {
   static const _maxBatchChars = 900;
   static const _maxTextLength = 800;
   static const _maxAttempts = 3;
+  static const _cacheRevision = '2';
 
   /// lang code -> source text -> translation.
   static final Map<String, Map<String, String>> _cache = {};
@@ -87,6 +88,13 @@ class DynamicTranslator {
         final raw = await _storage.read(key: 'tr_dyn_$lang');
         if (raw == null || raw.isEmpty) return;
         final map = (jsonDecode(raw) as Map).map((k, v) => MapEntry(k.toString(), v.toString()));
+        // Once after the product-name rule was added: texts that came back
+        // unchanged (e.g. "Chicken Biryani" in German) are asked again.
+        if (await _storage.read(key: 'tr_dyn_rev_$lang') != _cacheRevision) {
+          map.removeWhere((k, v) => k.trim() == v.trim());
+          await _storage.write(key: 'tr_dyn_rev_$lang', value: _cacheRevision);
+          _scheduleSave(lang);
+        }
         _cache[lang] = {...map, ..._cache[lang]!};
         _pending[lang]?.removeAll(map.keys);
         _scheduleRefresh();
@@ -161,7 +169,10 @@ class DynamicTranslator {
             'Transliterate into Urdu script anything that does not: people\'s names, shop and brand names, '
             'product model names and English words Pakistanis use as they are '
             '(e.g. "Sara Khan" -> "سارا خان", "Vendor1" -> "وینڈر1", "Electronics" -> "الیکٹرانکس").'
-        : 'Keep people\'s names and brand or shop names as they are.';
+        : 'Translate product, dish and category names into natural $language '
+            '(e.g. "Chicken Biryani" -> "Hähnchen-Biryani", "Chocolate Ice Cream" -> "Schokoladeneis", '
+            '"Men\'s Shirt" -> "Herrenhemd"); keep a dish\'s own name such as Biryani or Karahi. '
+            'Keep only people\'s names and brand or shop names as they are.';
     final system = 'You translate short texts from a delivery app in Pakistan from English into $language. '
         '$rules Keep numbers, prices, currency codes, emails, links, promo codes and emoji unchanged. '
         'Keep it short and natural, like app interface text. '

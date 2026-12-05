@@ -11,8 +11,10 @@ const _kMint    = Color(0xFFE3F3E8);
 const _kCard    = Color(0xFFFFFFFF);
 const _kText    = Color(0xFF10231A);
 const _kTextSub = Color(0xFF5F6F66);
-const _kGreen   = Color(0xFF2E9E66);
 const _kSaffron = Color(0xFFF2994A);
+
+/// The one official Tez Rider support address (used everywhere in the app).
+const kSupportEmail = 'tezrider33@gmail.com';
 
 class HelpCenterScreen extends StatefulWidget {
   const HelpCenterScreen({super.key});
@@ -236,7 +238,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen>
         _contactCard(
           emoji: '💬',
           title: 'Live Chat'.tr,
-          sub: 'Chat with a support agent. Usually responds in 2 minutes.',
+          sub: 'Chat with a support agent. Usually responds in 2 minutes.'.tr,
           color: _kPurple,
           label: 'Start Chat'.tr,
           onTap: () => Get.to(() => const ChatRoomsScreen()),
@@ -245,35 +247,17 @@ class _HelpCenterScreenState extends State<HelpCenterScreen>
         _contactCard(
           emoji: '📧',
           title: 'Email Support'.tr,
-          sub: 'support@tezrider.pk — we reply within 24 hours.',
+          sub: '$kSupportEmail — ${'we reply within 24 hours.'.tr}',
           color: _kSaffron,
           label: 'Send Email'.tr,
           onTap: () async {
-            final uri = Uri.parse('mailto:support@tezrider.pk?subject=Support%20Request');
+            final uri = Uri.parse('mailto:$kSupportEmail?subject=Support%20Request');
             if (await canLaunchUrl(uri)) {
               await launchUrl(uri);
             } else {
-              await Clipboard.setData(const ClipboardData(text: 'support@tezrider.pk'));
-              Get.snackbar('Email Copied'.tr, 'support@tezrider.pk copied to clipboard.'.tr,
+              await Clipboard.setData(const ClipboardData(text: kSupportEmail));
+              Get.snackbar('Email Copied'.tr, 'Support email copied to clipboard.'.tr,
                   backgroundColor: _kPurple, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
-            }
-          },
-        ),
-        const SizedBox(height: 16),
-        _contactCard(
-          emoji: '📞',
-          title: 'Call Us'.tr,
-          sub: 'Helpline: 0800-TEZRIDE (Mon–Sat, 9am–9pm)',
-          color: _kGreen,
-          label: 'Call Now'.tr,
-          onTap: () async {
-            final uri = Uri.parse('tel:08009387433');
-            if (await canLaunchUrl(uri)) {
-              await launchUrl(uri);
-            } else {
-              await Clipboard.setData(const ClipboardData(text: '0800-9387433'));
-              Get.snackbar('Helpline Copied'.tr, '0800-9387433 copied to clipboard.'.tr,
-                  backgroundColor: _kGreen, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
             }
           },
         ),
