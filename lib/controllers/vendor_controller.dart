@@ -50,7 +50,12 @@ class VendorController extends GetxController {
 
   void _scheduleRefresh(dynamic vendorId) {
     _refreshDebounce?.cancel();
-    _refreshDebounce = Timer(const Duration(milliseconds: 500), () => _refreshEnrichedOrders(vendorId));
+    // Orders changed (new / delivered / cancelled): refresh the list AND the
+    // earnings + rating cards, so they never disagree with "Delivered Orders".
+    _refreshDebounce = Timer(const Duration(milliseconds: 500), () {
+      _refreshEnrichedOrders(vendorId);
+      loadStats();
+    });
   }
 
   Future<void> loadStats() async {
@@ -97,6 +102,19 @@ class VendorController extends GetxController {
       totalEarnings.value = 'PKR 0';
     }
 
+    // Server-side store rating (reads every customer's store review, which
+    // row security hides from a direct query).
+    try {
+      final res = await _supabase.rpc('get_store_rating', params: {'p_vendor_id': vendorId});
+      if (res is Map && ((res['count'] as num?) ?? 0) > 0) {
+        final avg = (res['average'] as num?)?.toDouble() ?? 0;
+        averageRating.value = '${avg.toStringAsFixed(1)} ★';
+        return;
+      }
+    } catch (_) {
+      // Function not deployed yet: fall back to the direct queries below.
+    }
+
     try {
       final List<dynamic> combined = [];
       final isUuid = RegExp(
@@ -111,6 +129,14 @@ class VendorController extends GetxController {
           combined.addAll(rows);
         } catch (_) {}
       }
+      // Store reviews written by customers are keyed by the vendor's users.id.
+      try {
+        final rows = await _supabase
+            .from('reviews')
+            .select('rating')
+            .eq('reviewee_id', vendorId.toString()) as List;
+        combined.addAll(rows);
+      } catch (_) {}
       if (combined.isEmpty) {
         try {
           final voRows = await _supabase

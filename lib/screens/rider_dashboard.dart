@@ -255,7 +255,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
     ]));
     if (isWideLayout(context)) {
       return Scaffold(
-        backgroundColor: AppColors.bgLight,
+        backgroundColor: kPortalTopColor,
         body: Obx(() => WebShell(
               title: (_riderName ?? '').trim().isEmpty ? 'TezRider Partner' : _riderName!,
               subtitle: 'Rider portal'.tr,
@@ -286,8 +286,8 @@ class _RiderDashboardState extends State<RiderDashboard> {
       );
     }
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
-      body: content,
+      backgroundColor: kPortalTopColor,
+      body: DecoratedBox(decoration: const BoxDecoration(gradient: kPortalBgGradient), child: content),
       bottomNavigationBar: _buildBottomNav(),
     );
   }
@@ -300,7 +300,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
           child: Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.bgLight,
+              color: kPortalSoft,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.cardBorder),
             ),
@@ -492,14 +492,10 @@ class _RiderDashboardState extends State<RiderDashboard> {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF144819), Color(0xFF1B5E20), Color(0xFF2E7D32)],
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-        ),
+        gradient: kPortalHeroGradient,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(color: AppColors.primaryDark.withValues(alpha: 0.22), blurRadius: 24, offset: const Offset(0, 10)),
+          BoxShadow(color: const Color(0xFF145C38).withValues(alpha: 0.20), blurRadius: 24, offset: const Offset(0, 10)),
         ],
       ),
       child: Row(children: [
@@ -628,7 +624,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
     return SafeArea(child: Obx(() => CustomScrollView(slivers: [
       if (!wide)
       SliverAppBar(
-        backgroundColor: AppColors.bgLight,
+        backgroundColor: kPortalTopColor,
         elevation: 0, floating: true, snap: true,
         automaticallyImplyLeading: false,
         title: Text('Rider Dashboard'.tr,
@@ -751,7 +747,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
       )),
 
       if (!riderCtrl.isOnline.value)
-        SliverFillRemaining(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SliverFillRemaining(hasScrollBody: false, child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(width: 80, height: 80,
               decoration: BoxDecoration(color: AppColors.bgSection, shape: BoxShape.circle),
               child: const Icon(Icons.wifi_off_rounded, color: AppColors.textHint, size: 40)),
@@ -763,7 +759,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
       else if (riderCtrl.availableOrders.isEmpty &&
           riderCtrl.availableTailoring.isEmpty &&
           riderCtrl.availableErrands.isEmpty)
-        SliverFillRemaining(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SliverFillRemaining(hasScrollBody: false, child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(width: 80, height: 80,
               decoration: BoxDecoration(color: AppColors.primarySurface, shape: BoxShape.circle),
               child: const Icon(Icons.search_rounded, color: AppColors.primary, size: 40)),

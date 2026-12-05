@@ -148,8 +148,12 @@ class AdminController extends GetxController {
   /// The CNIC sheet shows the owner photo and CNIC images, so approving the
   /// account also approves those document records (otherwise they stay
   /// "pending" and the rider/vendor is never order-ready).
+  /// Approving an account also verifies everything the user has already
+  /// submitted (documents + payout account), so the rider / vendor is ready
+  /// at once instead of staying "waiting for Admin verification".
+  /// Items not submitted yet are skipped by the server.
   Future<void> _approveIdentityDocuments(dynamic userId) async {
-    for (final doc in const ['profile_photo', 'cnic']) {
+    for (final doc in const ['profile_photo', 'cnic', 'driving_licence', 'vehicle_registration']) {
       try {
         await _supabase.rpc('admin_review_document', params: {
           'p_user_id': userId,
@@ -160,6 +164,14 @@ class AdminController extends GetxController {
         // Not submitted yet / documents migration not deployed: account approval still stands.
         debugPrint('admin_review_document($doc) failed: $e');
       }
+    }
+    try {
+      await _supabase.rpc('admin_review_payout_account', params: {
+        'p_user_id': userId,
+        'p_approve': true,
+      });
+    } catch (e) {
+      debugPrint('admin_review_payout_account failed: $e');
     }
   }
 

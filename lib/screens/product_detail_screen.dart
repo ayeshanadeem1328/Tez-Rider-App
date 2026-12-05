@@ -111,6 +111,41 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     try {
       final vendorId = widget.product['vendor_id'];
       if (vendorId == null) return;
+
+      // Server-side list (row security hides other customers' reviews from a
+      // direct query). Falls back to the direct query if not deployed.
+      try {
+        final res = await _supabase.rpc('get_store_reviews',
+            params: {'p_vendor_id': int.tryParse(vendorId.toString()) ?? vendorId, 'p_limit': 50});
+        if (res is List && res.isNotEmpty) {
+          final list = res.whereType<Map>().toList();
+          final avg = list.fold<double>(0, (s, r) => s + ((r['rating'] as num?)?.toDouble() ?? 0)) / list.length;
+          final enriched = [
+            for (final r in list)
+              () {
+                final n = (r['reviewer_name'] ?? '').toString().trim();
+                final reviewer = n.isNotEmpty ? n : 'Customer';
+                final dt = DateTime.tryParse('${r['created_at'] ?? ''}');
+                return <String, dynamic>{
+                  'reviewer': reviewer,
+                  'avatar': reviewer[0].toUpperCase(),
+                  'rating': ((r['rating'] as num?) ?? 0).toInt(),
+                  'comment': r['comment'] ?? '',
+                  'date': dt != null ? '${dt.day} ${_monthName(dt.month)} ${dt.year}' : '',
+                };
+              }(),
+          ];
+          if (mounted) {
+            setState(() {
+              _rating = avg;
+              _reviewCount = list.length;
+              _reviews = enriched;
+            });
+          }
+          return;
+        }
+      } catch (_) {}
+
       final rows = await _supabase
           .from('reviews')
           .select('rating, comment, reviewer_id, created_at')
@@ -133,7 +168,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           .map((id) => id.toString())
           .toSet()
           .toList();
+      // Reviews store the reviewer's login id: resolve it to the profile name.
       if (ids.isNotEmpty) {
+        try {
+          final res = await _supabase.rpc('tez_reviewer_names', params: {'p_ids': ids});
+          if (res is List) {
+            for (final r in res.whereType<Map>()) {
+              final n = (r['name'] ?? '').toString().trim();
+              if (n.isNotEmpty) names[r['reviewer_id'].toString()] = n;
+            }
+          }
+        } catch (_) {}
+      }
+      if (ids.isNotEmpty && names.length < ids.length) {
         try {
           final users = await _supabase
               .from('users')

@@ -75,7 +75,7 @@ class _VendorReviewsScreenState extends State<VendorReviewsScreen> {
             for (final raw in rows) {
               final m = Map<String, dynamic>.from(raw as Map);
               final rid = m['reviewee_id']?.toString();
-              if (rid == null || rid.isEmpty || rid == authUser.id) {
+              if (rid == null || rid.isEmpty || rid == authUser.id || rid == u['id'].toString()) {
                 merged['${m['id'] ?? merged.length}'] = m;
               }
             }

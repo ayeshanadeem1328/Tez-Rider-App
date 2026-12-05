@@ -10,6 +10,7 @@ import '../widgets/admin_users_tab.dart';
 import 'package:intl/intl.dart';
 import 'chat_screen.dart';
 import '../theme/app_theme.dart';
+import '../web/web_shell.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -47,9 +48,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: kPortalTopColor,
       drawer: const AppDrawer(),
-      body: Obx(() {
+      body: DecoratedBox(decoration: const BoxDecoration(gradient: kPortalBgGradient), child: Obx(() {
         if (adminCtrl.isLoading.value) {
           return const Center(child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2));
         }
@@ -60,7 +61,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           _disputesTab(),
           const AdminUsersTab(),
         ]));
-      }),
+      })),
       bottomNavigationBar: _buildBottomNav(),
     );
   }
@@ -113,7 +114,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   Widget _overviewTab() {
     return CustomScrollView(slivers: [
       SliverAppBar(
-        backgroundColor: AppColors.bgLight,
+        backgroundColor: kPortalTopColor,
         elevation: 0, floating: true, snap: true,
         leading: Builder(builder: (ctx) => GestureDetector(
           onTap: () => Scaffold.of(ctx).openDrawer(),
@@ -596,7 +597,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   SliverAppBar _tabSliverAppBar(String title, IconData icon) {
     return SliverAppBar(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: kPortalTopColor,
       elevation: 0, floating: true, snap: true,
       automaticallyImplyLeading: false,
       title: Row(children: [

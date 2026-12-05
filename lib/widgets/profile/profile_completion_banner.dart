@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../screens/account_verification_screen.dart';
 import '../../services/verification_service.dart';
@@ -30,6 +33,9 @@ class ProfileCompletionBanner extends StatefulWidget {
 
 class _ProfileCompletionBannerState extends State<ProfileCompletionBanner> {
   VerificationInfo? _info;
+  StreamSubscription<List<Map<String, dynamic>>>? _live;
+  Timer? _poll;
+  bool _loading = false;
 
   @override
   void initState() {
@@ -37,9 +43,52 @@ class _ProfileCompletionBannerState extends State<ProfileCompletionBanner> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _stopWatching();
+    super.dispose();
+  }
+
   Future<void> _load() async {
-    final info = await VerificationService.load();
-    if (mounted) setState(() => _info = info);
+    if (_loading) return;
+    _loading = true;
+    try {
+      final info = await VerificationService.load();
+      if (!mounted) return;
+      setState(() => _info = info);
+      if (info == null || info.ready) {
+        _stopWatching();
+      } else {
+        _watch(info.userId);
+      }
+    } finally {
+      _loading = false;
+    }
+  }
+
+  /// While waiting for Admin: refresh the moment Admin acts (every review
+  /// sends the user a notification), with a slow poll as a fallback when
+  /// realtime is not enabled.
+  void _watch(dynamic userId) {
+    if (_live == null && userId != null) {
+      try {
+        _live = Supabase.instance.client
+            .from('notifications')
+            .stream(primaryKey: ['id'])
+            .eq('user_id', userId)
+            .order('created_at', ascending: false)
+            .limit(1)
+            .listen((_) => _load(), onError: (_) {});
+      } catch (_) {}
+    }
+    _poll ??= Timer.periodic(const Duration(seconds: 30), (_) => _load());
+  }
+
+  void _stopWatching() {
+    _live?.cancel();
+    _live = null;
+    _poll?.cancel();
+    _poll = null;
   }
 
   @override

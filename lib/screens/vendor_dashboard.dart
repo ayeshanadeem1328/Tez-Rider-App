@@ -119,12 +119,14 @@ class _VendorDashboardState extends State<VendorDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
+      backgroundColor: kPortalTopColor,
       body: Obx(() {
         final keys = _tabKeys;
         final tab = _safeTab;
         final content = _tabs(keys, tab);
-        if (!isWideLayout(context)) return content;
+        if (!isWideLayout(context)) {
+          return DecoratedBox(decoration: const BoxDecoration(gradient: kPortalBgGradient), child: content);
+        }
 
         final badges = <int, int>{};
         final ordersIdx = keys.indexOf('orders');
@@ -148,9 +150,9 @@ class _VendorDashboardState extends State<VendorDashboard> {
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.bgLight,
+                    color: kPortalSoft,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: kPortalBorder),
                   ),
                   child: const Icon(Icons.chat_bubble_outline_rounded, size: 19, color: AppColors.primary),
                 ),
@@ -168,9 +170,9 @@ class _VendorDashboardState extends State<VendorDashboard> {
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.bgLight,
+                    color: kPortalSoft,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: kPortalBorder),
                   ),
                   child: const Icon(Icons.refresh_rounded, size: 19, color: AppColors.primary),
                 ),
@@ -292,7 +294,7 @@ class _VendorDashboardState extends State<VendorDashboard> {
         slivers: [
           if (!wide)
             SliverAppBar(
-              backgroundColor: AppColors.bgLight,
+              backgroundColor: kPortalTopColor,
               elevation: 0,
               floating: true,
               snap: true,
@@ -493,15 +495,11 @@ class _VendorDashboardState extends State<VendorDashboard> {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF144819), Color(0xFF1B5E20), Color(0xFF2E7D32)],
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-        ),
+        gradient: kPortalHeroGradient,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryDark.withValues(alpha: 0.22),
+            color: const Color(0xFF145C38).withValues(alpha: 0.20),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -899,7 +897,7 @@ class _VendorDashboardState extends State<VendorDashboard> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.bgLight,
+                color: kPortalSoft,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
@@ -929,7 +927,7 @@ class _VendorDashboardState extends State<VendorDashboard> {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
         decoration: BoxDecoration(
-          color: active ? AppColors.primaryDark : AppColors.bgLight,
+          color: active ? AppColors.primaryDark : kPortalSoft,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: active ? AppColors.primaryDark : AppColors.cardBorder),
         ),
@@ -953,7 +951,7 @@ class _VendorDashboardState extends State<VendorDashboard> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.bgLight,
+          color: kPortalSoft,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.cardBorder),
         ),

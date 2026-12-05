@@ -2,13 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/customer/customer_home_palette.dart';
 
 const double kWebBreakpoint = 900;
 
 bool isWideLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= kWebBreakpoint;
 
-const Color kWebBg = Color(0xFFF3EDE1);
+// Same scheme as the customer home: mint frame, mint-to-peach page,
+// emerald sidebar.
+const Color kWebBg = Color(0xFFDCEFE3);
+
+/// Customer-style page background for the rider / vendor / admin portals.
+const LinearGradient kPortalBgGradient = CustomerHomePalette.bgGradient;
+
+/// Top colour of [kPortalBgGradient] (app bars sitting on the page).
+const Color kPortalTopColor = Color(0xFFE3F3E8);
+
+/// Soft mint used for small surfaces (header buttons, profile pill).
+const Color kPortalSoft = Color(0xFFEFF6F1);
+
+/// Hairline border in the mint scheme.
+const Color kPortalBorder = Color(0xFFD5E8DC);
+
+/// Hero banners (Store / Rider overview): same emerald as the customer
+/// home and the sidebar.
+const LinearGradient kPortalHeroGradient = LinearGradient(
+  colors: [CustomerHomePalette.greenDark, CustomerHomePalette.green, CustomerHomePalette.greenLight],
+  begin: AlignmentDirectional.topStart,
+  end: AlignmentDirectional.bottomEnd,
+);
 
 class WebNavItem {
   final IconData icon;
@@ -93,7 +116,7 @@ class _WebShellState extends State<WebShell> {
       padding: const EdgeInsets.all(14),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.bgLight,
+          gradient: kPortalBgGradient,
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.5),
           boxShadow: [
@@ -137,7 +160,7 @@ class _WebShellState extends State<WebShell> {
       margin: const EdgeInsets.fromLTRB(12, 12, 0, 12),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF144819), Color(0xFF1B5E20), Color(0xFF28732D)],
+          colors: [CustomerHomePalette.greenDark, CustomerHomePalette.green, CustomerHomePalette.greenLight],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -325,7 +348,7 @@ class _WebShellState extends State<WebShell> {
                         Icon(
                           icon,
                           size: 20,
-                          color: sel ? AppColors.primary : Colors.white.withValues(alpha: 0.78),
+                          color: sel ? CustomerHomePalette.green : Colors.white.withValues(alpha: 0.78),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -371,7 +394,7 @@ class _WebShellState extends State<WebShell> {
                             Icon(
                               icon,
                               size: 21,
-                              color: sel ? AppColors.primary : Colors.white.withValues(alpha: 0.80),
+                              color: sel ? CustomerHomePalette.green : Colors.white.withValues(alpha: 0.80),
                             ),
                             const SizedBox(height: 4),
                             Text(
@@ -397,7 +420,7 @@ class _WebShellState extends State<WebShell> {
                                 color: AppColors.accent,
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: sel ? Colors.white : AppColors.primary,
+                                  color: sel ? Colors.white : CustomerHomePalette.green,
                                   width: 1.5,
                                 ),
                               ),
@@ -434,7 +457,7 @@ class _WebShellState extends State<WebShell> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: kPortalBorder),
         boxShadow: [
           BoxShadow(
             color: AppColors.primaryDark.withValues(alpha: 0.03),
@@ -507,9 +530,9 @@ class _WebShellState extends State<WebShell> {
           Container(
             padding: const EdgeInsets.fromLTRB(6, 5, 14, 5),
             decoration: BoxDecoration(
-              color: AppColors.bgLight,
+              color: kPortalSoft,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: kPortalBorder),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -519,7 +542,7 @@ class _WebShellState extends State<WebShell> {
                   height: 34,
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.primaryLight],
+                      colors: [CustomerHomePalette.green, CustomerHomePalette.greenLight],
                     ),
                     shape: BoxShape.circle,
                   ),
