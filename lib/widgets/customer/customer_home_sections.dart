@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:lottie/lottie.dart';
 
 import '../../controllers/cart_controller.dart';
 import '../../controllers/notification_controller.dart';
@@ -837,9 +838,36 @@ class CustomerOfferCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                 child: Row(
                   children: [
+                    // Small gift animation on the start side; the text moves
+                    // over just enough to keep both clear.
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.10),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: Lottie.asset(
+                          'assets/lottie/rewards.json',
+                          fit: BoxFit.cover,
+                          repeat: true,
+                          errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.card_giftcard_rounded, color: CustomerHomePalette.green, size: 22),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

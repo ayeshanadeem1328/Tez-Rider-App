@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:lottie/lottie.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../widgets/app_network_image.dart';
 import '../../controllers/cart_controller.dart';
@@ -59,13 +60,50 @@ class _CartScreenState extends State<CartScreen> {
       body: Obx(() {
         if (cart.cartItems.isEmpty) {
           return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.shopping_cart_outlined, size: 80, color: ThemeColors.dark ? Colors.grey.shade700 : Colors.grey.shade300),
-                const SizedBox(height: 16),
-                Text('cart_empty'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              ],
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 260,
+                    height: 260,
+                    child: Lottie.asset(
+                      'assets/lottie/home_delivery.json',
+                      fit: BoxFit.contain,
+                      repeat: true,
+                      errorBuilder: (_, __, ___) => Icon(Icons.shopping_cart_outlined,
+                          size: 80, color: ThemeColors.dark ? Colors.grey.shade700 : Colors.grey.shade300),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'The road is clear!'.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.2,
+                      color: ThemeColors.dark ? const Color(0xFF6FCF97) : _purple,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF2994A),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    "Add items and we'll be on our way.".tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ThemeColors.textSub),
+                  ),
+                ],
+              ),
             ),
           );
         }
