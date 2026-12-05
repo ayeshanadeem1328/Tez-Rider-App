@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
+
+import '../utils/app_refresh.dart';
 
 /// Light or dark only. The old "system default" option caused errors when the
 /// phone switched brightness while screens were open, so it was removed;
@@ -11,13 +15,20 @@ class ThemeController extends GetxController {
 
   final Rx<ThemeMode> themeMode = ThemeMode.light.obs;
 
-  // Many screens pick their colours with Get.isDarkMode, which does not make
-  // them rebuild when the theme changes. Rebuild every open screen once the
-  // theme animation has finished so the whole app switches, not only the
-  // widgets built afterwards.
+  // Screens that colour themselves with Get.isDarkMode are refreshed by
+  // AppRefresh once the theme animation is over (no Get.forceAppUpdate, which
+  // caused red GlobalKey errors when switching light <-> dark).
+
+  int _switchId = 0;
+
   Future<void> _refreshOpenScreens() async {
+    final id = ++_switchId;
+    // Wait until the theme animation has finished, so Get.isDarkMode already
+    // reports the new theme when the screens rebuild.
     await Future.delayed(kThemeAnimationDuration + const Duration(milliseconds: 50));
-    await Get.forceAppUpdate();
+    // A newer switch (quick double tap) will do its own refresh.
+    if (id != _switchId) return;
+    AppRefresh.rebuildOpenScreens();
   }
 
   Future<void> loadSaved() async {
@@ -31,12 +42,14 @@ class ThemeController extends GetxController {
 
   Future<void> setThemeMode(ThemeMode mode) async {
     final next = mode == ThemeMode.dark ? ThemeMode.dark : ThemeMode.light;
-    await _storage.write(
-      key: _key,
-      value: next == ThemeMode.dark ? 'dark' : 'light',
-    );
     final changed = themeMode.value != next;
+    // Switch first so the app reacts at once; saving can't block or break it.
     themeMode.value = next;
-    if (changed) await _refreshOpenScreens();
+    if (changed) unawaited(_refreshOpenScreens());
+    try {
+      await _storage.write(key: _key, value: next == ThemeMode.dark ? 'dark' : 'light');
+    } catch (e) {
+      debugPrint('Saving theme failed: $e');
+    }
   }
 }

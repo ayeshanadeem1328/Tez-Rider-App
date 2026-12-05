@@ -30,7 +30,13 @@ void main() {
 
   testWidgets('primary action has an accessible touch target (>= 48 dp)', (tester) async {
     await tester.pumpWidget(_host(_section(const [])));
-    final size = tester.getSize(find.widgetWithText(FilledButton, 'Request a Rider'));
+    // `is FilledButton`, not the exact type: on some Flutter versions
+    // FilledButton.icon builds a private subclass.
+    final button = find.ancestor(
+      of: find.text('Request a Rider'),
+      matching: find.byWidgetPredicate((w) => w is FilledButton),
+    );
+    final size = tester.getSize(button.first);
     expect(size.height, greaterThanOrEqualTo(48));
     expect(size.width, greaterThanOrEqualTo(48));
   });

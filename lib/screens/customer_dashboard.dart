@@ -20,6 +20,7 @@ import '../widgets/tab_entrance.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/customer/customer_bottom_nav.dart';
 import '../widgets/customer/customer_categories_bar.dart';
+import '../services/local_cache.dart';
 import '../widgets/customer/customer_errands_widgets.dart';
 import '../widgets/customer/customer_home_palette.dart';
 import '../widgets/customer/customer_home_sections.dart';
@@ -275,39 +276,22 @@ class _CustomerDashboardState extends State<CustomerDashboard> with TickerProvid
     }
   }
 
+  static const _categoriesCacheKey = 'home_categories';
+
   Future<void> _loadCategories() async {
+    // Last visit's categories first, so the row is there at once.
+    if (_dbCategories.isEmpty) {
+      final saved = await LocalCache.readRows(_categoriesCacheKey);
+      if (saved.isNotEmpty && mounted && _dbCategories.isEmpty) _applyCategoryRows(saved);
+    }
     try {
       final data = await _supabase.from('categories').select('name, image_url').order('sort_order') as List;
       if (data.isNotEmpty && mounted) {
-        final merged = <Map<String, dynamic>>[];
-        final seen = <String>{};
-        for (final raw in data.cast<Map<String, dynamic>>()) {
-          final rawName = (raw['name'] ?? '').toString().trim();
-          final low = rawName.toLowerCase();
-          if (CategoryService.isRemoved(low)) continue;
-          final normalized = (low == 'tailoring' || low == 'tailor')
-              ? <String, dynamic>{'name': 'Personal Errands', 'image_url': null}
-              : raw;
-          final key = (normalized['name'] ?? '').toString().trim().toLowerCase();
-          if (key.isNotEmpty && seen.add(key)) {
-            merged.add(normalized);
-          }
-        }
-        for (final f in _categories) {
-          final name = (f['name'] ?? '').toString();
-          if (name != 'All' && seen.add(name.toLowerCase())) {
-            merged.add({
-              'name': name,
-              'image_url': name == 'Ice Cream'
-                  ? 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=200&h=200&fit=crop'
-                  : null,
-            });
-          }
-        }
-        setState(() => _dbCategories = merged);
+        final rows = data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _applyCategoryRows(rows);
+        LocalCache.write(_categoriesCacheKey, rows);
       }
     } catch (_) {}
-
     try {
       final Set<String> iceIds = {};
       try {
@@ -342,6 +326,36 @@ class _CustomerDashboardState extends State<CustomerDashboard> with TickerProvid
               : (_supabase.auth.currentUser?.userMetadata?['name'] as String? ?? 'there'))
           .trim()
           .replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Turns category rows (saved or fresh) into the home category row.
+  void _applyCategoryRows(List<Map<String, dynamic>> data) {
+    final merged = <Map<String, dynamic>>[];
+    final seen = <String>{};
+    for (final raw in data) {
+      final rawName = (raw['name'] ?? '').toString().trim();
+      final low = rawName.toLowerCase();
+      if (CategoryService.isRemoved(low)) continue;
+      final normalized = (low == 'tailoring' || low == 'tailor')
+          ? <String, dynamic>{'name': 'Personal Errands', 'image_url': null}
+          : raw;
+      final key = (normalized['name'] ?? '').toString().trim().toLowerCase();
+      if (key.isNotEmpty && seen.add(key)) {
+        merged.add(normalized);
+      }
+    }
+    for (final f in _categories) {
+      final name = (f['name'] ?? '').toString();
+      if (name != 'All' && seen.add(name.toLowerCase())) {
+        merged.add({
+          'name': name,
+          'image_url': name == 'Ice Cream'
+              ? 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=200&h=200&fit=crop'
+              : null,
+        });
+      }
+    }
+    setState(() => _dbCategories = merged);
+  }
 
   Future<void> _loadCustomerName() async {
     if (_supabase.auth.currentUser?.email == null) return;

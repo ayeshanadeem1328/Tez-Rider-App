@@ -36,6 +36,8 @@ class _LoginScreenState extends State<LoginScreen>
       label: 'Customer',
       icon: Icons.person_rounded,
       color: AppColors.roleCustomer,
+      tile: AppColors.roleCustomerTile,
+      ink: AppColors.roleCustomerInk,
       desc: 'Order food, groceries & more',
     ),
     _RoleOption(
@@ -43,6 +45,8 @@ class _LoginScreenState extends State<LoginScreen>
       label: 'Vendor',
       icon: Icons.storefront_rounded,
       color: AppColors.roleVendor,
+      tile: AppColors.roleVendorTile,
+      ink: AppColors.roleVendorInk,
       desc: 'Manage your store & orders',
     ),
     _RoleOption(
@@ -50,6 +54,8 @@ class _LoginScreenState extends State<LoginScreen>
       label: 'Rider',
       icon: Icons.delivery_dining_rounded,
       color: AppColors.roleRider,
+      tile: AppColors.roleRiderTile,
+      ink: AppColors.roleRiderInk,
       desc: 'Deliver orders & earn',
     ),
   ];
@@ -468,10 +474,10 @@ class _LoginScreenState extends State<LoginScreen>
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: r.color,
+                      color: r.tile,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(r.icon, color: Colors.white, size: 20),
+                    child: Icon(r.icon, color: r.ink, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -771,12 +777,16 @@ class _RoleOption {
   final String label;
   final IconData icon;
   final Color color;
+  final Color tile;
+  final Color ink;
   final String desc;
   const _RoleOption({
     required this.value,
     required this.label,
     required this.icon,
     required this.color,
+    required this.tile,
+    required this.ink,
     required this.desc,
   });
 }

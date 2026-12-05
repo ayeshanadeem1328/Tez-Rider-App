@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/product_model.dart';
 import '../models/user_model.dart';
 import '../services/image_cache_service.dart';
+import '../services/local_cache.dart';
 
 class ProductController extends GetxController {
   static ProductController get to => Get.find<ProductController>();
@@ -49,21 +50,53 @@ class ProductController extends GetxController {
     }
   }
 
+  static const _cacheVendors = 'vendors';
+  static const _cacheProducts = 'products';
+
+  /// Shows the products saved on the phone from the last visit, so the home
+  /// screen fills instantly while fresh data loads. Returns true if it did.
+  Future<bool> _showSavedCopy() async {
+    if (products.isNotEmpty) return false;
+    try {
+      final saved = await Future.wait([
+        LocalCache.readRows(_cacheVendors),
+        LocalCache.readRows(_cacheProducts),
+      ]);
+      if (saved[1].isEmpty || products.isNotEmpty) return false;
+      vendors.value = saved[0].map(UserModel.fromJson).toList();
+      products.value = saved[1].map(ProductModel.fromJson).toList();
+      isLoading.value = false;
+      return true;
+    } catch (e) {
+      debugPrint('ProductController: saved copy unreadable: $e');
+      return false;
+    }
+  }
+
   Future<void> _load() async {
     final seq = ++_seq;
     final sw = Stopwatch()..start();
+    final fromCache = await _showSavedCopy();
+    if (fromCache) {
+      debugPrint('ProductController: ${products.length} saved products shown in ${sw.elapsedMilliseconds} ms');
+    }
     try {
       final results = await Future.wait([
         _select('users', _vendorColumns, role: 'vendor'),
         _select('products', _productColumns),
       ]);
       if (seq != _seq) return;
-      final realVendors = results[0].map((e) => UserModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-      final realProducts = results[1].map((e) => ProductModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+      final vendorRows = results[0].map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final productRows = results[1].map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final realVendors = vendorRows.map(UserModel.fromJson).toList();
+      final realProducts = productRows.map(ProductModel.fromJson).toList();
 
       vendors.value  = realVendors;
       products.value = realProducts;
       debugPrint('ProductController: ${realProducts.length} products in ${sw.elapsedMilliseconds} ms');
+      // Save for the next start (fast open, and something to show offline).
+      LocalCache.write(_cacheVendors, vendorRows);
+      LocalCache.write(_cacheProducts, productRows);
       // Warm the disk cache so photos show instantly while scrolling.
       // Available products first, then store pictures. Runs in the background.
       AppImageCache.prefetch([

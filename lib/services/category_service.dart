@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/app_network_image.dart';
+import 'local_cache.dart';
 
 class ShopCategory {
   final String name;
@@ -53,6 +54,21 @@ class CategoryService {
     if (!refresh && _cache != null) return _cache!;
     try {
       final rows = await Supabase.instance.client.from('categories').select();
+      // Saved for offline use (see _fromRows / the catch below).
+      LocalCache.write(_diskKey, rows);
+      _cache = _fromRows(rows);
+    } catch (_) {
+      // No internet: last saved categories, else the built-in list.
+      final saved = await LocalCache.readRows(_diskKey, maxAge: const Duration(days: 30));
+      _cache = saved.isEmpty ? fallback : _fromRows(saved);
+    }
+    return _cache!;
+  }
+
+  static const _diskKey = 'categories';
+
+  static List<ShopCategory> _fromRows(List rows) {
+    try {
       final list = <ShopCategory>[];
       for (final r in rows) {
         final name = (r['name'] ?? '').toString().trim();
@@ -75,11 +91,10 @@ class CategoryService {
         }
       }
       list.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-      _cache = list.isEmpty ? fallback : list;
+      return list.isEmpty ? fallback : list;
     } catch (_) {
-      _cache = fallback;
+      return fallback;
     }
-    return _cache!;
   }
 
   static bool isFoodRow(Map r) => r.containsKey('is_food')

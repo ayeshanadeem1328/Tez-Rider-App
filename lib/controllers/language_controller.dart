@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import '../core/models/app_language.dart';
+import '../utils/app_refresh.dart';
 
 class LanguageController extends GetxController {
   static LanguageController get to => Get.find();
@@ -28,9 +29,7 @@ class LanguageController extends GetxController {
       if (saved != null) {
         final lang = AppLanguage.fromCode(saved);
         _currentLanguage.value = lang;
-        if (Get.key.currentState != null) {
-          Get.updateLocale(lang.locale);
-        }
+        _apply(lang);
       }
     } catch (e) {
       debugPrint('Failed to load saved language: $e');
@@ -47,7 +46,14 @@ class LanguageController extends GetxController {
       await _storage.write(key: _key, value: lang.code);
     } catch (_) {}
     _currentLanguage.value = lang;
-    Get.updateLocale(lang.locale);
+    _apply(lang);
+  }
+
+  /// Switches translations and refreshes open screens. Not Get.updateLocale:
+  /// it runs a whole-app reassemble that caused red GlobalKey errors.
+  void _apply(AppLanguage lang) {
+    Get.locale = lang.locale;
+    if (Get.key.currentState != null) AppRefresh.rebuildOpenScreens();
   }
 
   Future<void> setEnglish() => setAppLanguage(AppLanguage.english);

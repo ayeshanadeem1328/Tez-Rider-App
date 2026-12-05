@@ -23,10 +23,19 @@ class OrderProgressTimeline extends StatefulWidget {
 
 class _OrderProgressTimelineState extends State<OrderProgressTimeline>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1000),
-  )..repeat(reverse: true);
+  // Created in initState, not lazily: a delivered / failed order never shows
+  // the pulse, and creating the controller for the first time inside
+  // dispose() crashed ("Looking up a deactivated widget's ancestor").
+  late final AnimationController _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    )..repeat(reverse: true);
+  }
 
   @override
   void dispose() {

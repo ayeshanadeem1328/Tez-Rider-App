@@ -128,6 +128,8 @@ class _SignupScreenState extends State<SignupScreen> {
       'label': 'Customer',
       'icon': Icons.person_rounded,
       'color': AppColors.roleCustomer,
+      'tile': AppColors.roleCustomerTile,
+      'ink': AppColors.roleCustomerInk,
       'desc': 'Order food, groceries & more',
     },
     {
@@ -135,6 +137,8 @@ class _SignupScreenState extends State<SignupScreen> {
       'label': 'Vendor',
       'icon': Icons.storefront_rounded,
       'color': AppColors.roleVendor,
+      'tile': AppColors.roleVendorTile,
+      'ink': AppColors.roleVendorInk,
       'desc': 'Manage your store & orders',
     },
     {
@@ -142,6 +146,8 @@ class _SignupScreenState extends State<SignupScreen> {
       'label': 'Rider',
       'icon': Icons.delivery_dining_rounded,
       'color': AppColors.roleRider,
+      'tile': AppColors.roleRiderTile,
+      'ink': AppColors.roleRiderInk,
       'desc': 'Deliver orders & earn',
     },
   ];
@@ -697,7 +703,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   children: [
                     Icon(
                       r['icon'] as IconData,
-                      color: r['color'] as Color,
+                      color: r['ink'] as Color,
                       size: 20,
                     ),
                     const SizedBox(width: 12),
@@ -722,12 +728,12 @@ class _SignupScreenState extends State<SignupScreen> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: r['color'] as Color,
+                      color: r['tile'] as Color,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       r['icon'] as IconData,
-                      color: Colors.white,
+                      color: r['ink'] as Color,
                       size: 20,
                     ),
                   ),

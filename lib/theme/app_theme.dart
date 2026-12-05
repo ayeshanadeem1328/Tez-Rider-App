@@ -52,17 +52,26 @@ class AppColors {
   static const catTailoring = Color(0xFF8B5CF6);
   static const catElectronics = Color(0xFF2563EB);
 
+  // Login / signup roles. Header, glow and "Sign in" button use the app's
+  // brand green for every role (one consistent brand); each role is told apart
+  // by its tile, in colours already used in the app UI: mint, beige, blush pink.
   static const roleCustomer = Color(0xFF1E7A4C);
   static const roleCustomerAccent = Color(0xFF2E9E66);
   static const roleCustomerSoft = Color(0xFFD3EEDC);
+  static const roleCustomerTile = Color(0xFFD3EEDC); // mint (home category tint)
+  static const roleCustomerInk = Color(0xFF1E7A4C);
 
-  static const roleVendor = Color(0xFFE8711A);
-  static const roleVendorAccent = Color(0xFFFFB347);
-  static const roleVendorSoft = Color(0xFFFFE0B2);
+  static const roleVendor = Color(0xFF1E7A4C);
+  static const roleVendorAccent = Color(0xFF2E9E66);
+  static const roleVendorSoft = Color(0xFFF1E3C6);
+  static const roleVendorTile = Color(0xFFF1E3C6); // beige
+  static const roleVendorInk = Color(0xFF1E7A4C);
 
-  static const roleRider = Color(0xFF0F766E);
-  static const roleRiderAccent = Color(0xFF14B8A6);
-  static const roleRiderSoft = Color(0xFFCCFBF1);
+  static const roleRider = Color(0xFF1E7A4C);
+  static const roleRiderAccent = Color(0xFF2E9E66);
+  static const roleRiderSoft = Color(0xFFFBDCE0);
+  static const roleRiderTile = Color(0xFFFBDCE0); // blush pink (home category tint)
+  static const roleRiderInk = Color(0xFFE5876F); // berry (home palette)
 
   static const roleAdmin = Color(0xFF2563EB);
 
