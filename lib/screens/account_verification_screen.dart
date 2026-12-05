@@ -68,7 +68,7 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
   bool _locked(String key) => _vehicleSubmitted && (_savedVehicle[key] ?? '').isNotEmpty;
 
   static const _vehicleTypes = ['Motorbike', 'Scooter', 'Car', 'Rickshaw', 'Loader'];
-  static const _storeCategories = ['General', 'Food', 'Grocery', 'Pharmacy', 'Bakery', 'Clothing', 'Electronics', 'Tailoring', 'Other'];
+  static const _storeCategories = ['General', 'Food', 'Grocery', 'Pharmacy', 'Ice Cream', 'Thrift', 'Preloved', 'Tailoring'];
 
   bool get _isRider => _role == 'rider';
 
@@ -355,12 +355,12 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
     }
     if (_name.text.trim().length < 3) return 'Enter your full legal name.';
     if (!RegExp(r'^[0-9+\-\s]{10,16}$').hasMatch(_phone.text.trim())) return 'Enter a valid phone number.';
-    if (_isRider && _cnic.text.trim().isNotEmpty && !Privacy.isValidCnic(_cnic.text)) return 'CNIC must have 13 digits.';
+    if (_cnic.text.trim().isNotEmpty && !Privacy.isValidCnic(_cnic.text)) return 'CNIC must have 13 digits.';
     if (_isRider && _emergency.text.trim().isNotEmpty &&
         !RegExp(r'^[0-9+\-\s]{10,16}$').hasMatch(_emergency.text.trim())) {
       return 'Enter a valid emergency contact number.';
     }
-    if (_isRider && _cnicExpiry != null && _cnicExpiry!.isBefore(DateTime.now())) {
+    if (_cnicExpiry != null && _cnicExpiry!.isBefore(DateTime.now())) {
       return 'Your CNIC has expired. Please renew it before applying.';
     }
     return null;
@@ -374,11 +374,11 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
     }
     setState(() => _saving = true);
     try {
-      // Vendors don't provide a CNIC, so their save never touches it.
-      final cnicChanged = _isRider && !_docLocked('cnic') &&
+      // Riders and vendors both provide a CNIC (admin requirement).
+      final cnicChanged = !_docLocked('cnic') &&
           _cnic.text.trim().isNotEmpty && Privacy.formatCnic(_cnic.text) != (_initialCnic ?? '');
       if (cnicChanged && !await _confirmReverification()) return false;
-      final cnicLocked = !_isRider || _docLocked('cnic');
+      final cnicLocked = _docLocked('cnic');
       await _db.from('users').update({
         'name': _name.text.trim(),
         'phone': _phone.text.trim(),
@@ -504,6 +504,9 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
           storeName: _vendorRow?['store_name']?.toString(),
           storeAddress: _vendorRow?['address']?.toString(),
           hasStoreLocation: _vendorRow?['latitude'] != null && _vendorRow?['longitude'] != null,
+          cnic: _cnic.text,
+          hasCnicFront: (_cnicFrontPath ?? '').isNotEmpty,
+          hasCnicBack: (_cnicBackPath ?? '').isNotEmpty,
         );
 
   @override
@@ -572,7 +575,7 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
                           if (!_isRider)
                             _field(_businessContact, 'Business contact (phone / email)', Icons.business_center_outlined),
                         ]),
-                        if (_isRider) _section('CNIC (kept private)', [
+                        _section('CNIC (kept private)', [
                           if (_docLocked('cnic'))
                             _lockedNote('Your CNIC is verified. It can be renewed after it expires, or tap a CNIC image to request a replacement.'),
                           _field(_cnic, 'CNIC number (13 digits)', Icons.credit_card_rounded,
@@ -598,7 +601,7 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
                             Expanded(
                               child: DocumentImageTile(
                                 label: 'CNIC front'.tr,
-                                required: _isRider,
+                                required: true,
                                 storedPath: _cnicFrontPath,
                                 onPick: () => _pickCnic('front'),
                               ),
@@ -607,7 +610,7 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
                             Expanded(
                               child: DocumentImageTile(
                                 label: 'CNIC back'.tr,
-                                required: _isRider,
+                                required: true,
                                 storedPath: _cnicBackPath,
                                 onPick: () => _pickCnic('back'),
                               ),

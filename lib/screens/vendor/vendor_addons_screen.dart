@@ -221,13 +221,11 @@ class _VendorAddonsScreenState extends State<VendorAddonsScreen> with SingleTick
     final ok = await Get.dialog<bool>(AlertDialog(
       title: Text('Add drinks menu?'.tr, style: const TextStyle(fontWeight: FontWeight.w800)),
       content: Text(
-          'This adds ready-made add-on groups to your store:\n\n'
-                  '• Soft Drinks — Regular, 500ml, 1 Litre, 1.5 Litre\n'
-                  '  (Coca-Cola, Pepsi, Sprite, 7Up, Fanta, Mirinda, Mountain Dew)\n'
-                  '• Mineral Water — Small (500ml), Large (1.5L)\n'
-                  '• Fresh Drinks — Fresh Lime, Fresh Lemonade, Mint Margarita\n\n'
-                  'They are attached to your food items. You can change any price, add photos, '
-                  'switch items off or delete a group afterwards.'
+          'This adds a ready-made drinks group to your store:\n\n'
+                  '• Soft Drinks (345ml) — Coca-Cola, Mirinda, 7Up — PKR 100 each\n'
+                  '• Mineral Water Regular — PKR 60\n\n'
+                  'It is attached to your food items. You can change any price, add photos, '
+                  'switch items off or delete it afterwards.'
               .tr),
       actions: [
         TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)),
@@ -478,7 +476,7 @@ class _VendorAddonsScreenState extends State<VendorAddonsScreen> with SingleTick
               Text('Drinks menu in one tap'.tr,
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
               const SizedBox(height: 2),
-              Text('Soft drinks in every flavour & size, mineral water and fresh drinks.'.tr,
+              Text('Coca-Cola, Mirinda, 7Up (345ml) and mineral water.'.tr,
                   style: const TextStyle(color: Colors.white, fontSize: 11.5)),
             ]),
           ),

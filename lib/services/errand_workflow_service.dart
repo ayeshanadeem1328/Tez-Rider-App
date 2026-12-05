@@ -52,6 +52,36 @@ class ErrandWorkflowService {
     }
   }
 
+  static const _ratingNotDeployed =
+      'Errand rating is not set up yet. Run migrations/errand_rider_rating_migration.sql in Supabase.';
+
+  static Future<WorkflowResult> _ratingCall(String fn, Map<String, dynamic> params) async {
+    try {
+      final res = await _db.rpc(fn, params: params);
+      return WorkflowResult.fromResponse(res, fallback: 'Thank you for rating your rider!');
+    } on PostgrestException catch (e) {
+      debugPrint('$fn failed: ${e.code} ${e.message}');
+      if (e.code == 'PGRST202' || e.code == '42883') {
+        return const WorkflowResult(false, _ratingNotDeployed);
+      }
+      return WorkflowResult(false, e.message);
+    } catch (e) {
+      debugPrint('$fn failed: $e');
+      return const WorkflowResult(false, 'Network error. Please try again.');
+    }
+  }
+
+  /// Customer's rating of the rider for a completed errand (can_rate / rated).
+  static Future<WorkflowResult> riderRating(dynamic errandId) =>
+      _ratingCall('get_errand_rider_rating', {'p_errand_id': _id(errandId)});
+
+  static Future<WorkflowResult> submitRiderRating(dynamic errandId, int rating, {String? comment}) =>
+      _ratingCall('submit_errand_rider_rating', {
+        'p_errand_id': _id(errandId),
+        'p_rating': rating,
+        'p_comment': (comment ?? '').trim().isEmpty ? null : comment!.trim(),
+      });
+
   static Future<WorkflowResult> riderOptions(dynamic errandId) =>
       _call('get_errand_rider_options', {'p_errand_id': _id(errandId)});
 

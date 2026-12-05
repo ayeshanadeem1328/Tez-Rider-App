@@ -138,6 +138,7 @@ const Map<String, String> urUiPhrases = {
   'Pull to refresh and try again.': 'ریفریش کرنے کے لیے نیچے کھینچیں اور دوبارہ کوشش کریں۔',
   'Ready to hit the road?': 'سفر کے لیے تیار ہیں؟',
   'Rider has not uploaded both CNIC images.': 'رائیڈر نے شناختی کارڈ کی دونوں تصاویر اپ لوڈ نہیں کیں۔',
+  'Vendor has not uploaded both CNIC images.': 'وینڈر نے شناختی کارڈ کی دونوں تصاویر اپ لوڈ نہیں کیں۔',
   'Saved to favourites ❤️': 'پسندیدہ میں محفوظ ہو گیا ❤️',
   'Scrolled to the top.': 'اوپر تک اسکرول ہو گیا۔',
   'Session expired, please login again': 'سیشن ختم ہو گیا، براہ کرم دوبارہ لاگ ان کریں',
@@ -363,6 +364,8 @@ const Map<String, String> urUiPhrases = {
   'Delivered Orders': 'ڈیلیور شدہ آرڈرز',
   'Delivered Successfully! 🎉': 'کامیابی سے ڈیلیور ہو گیا! 🎉',
   'Delivered your order': 'آپ کا آرڈر ڈیلیور کیا',
+  'Completed your errand': 'آپ کا کام مکمل کیا',
+  'Your rider': 'آپ کا رائیڈر',
   'Delivering Excellence, Every Time': 'ہر بار بہترین ڈیلیوری',
   'Delivery': 'ڈیلیوری',
   'Delivery & Payment': 'ڈیلیوری اور ادائیگی',
@@ -688,6 +691,22 @@ const Map<String, String> urUiPhrases = {
   'Report Delivery Exception': 'ڈیلیوری کا مسئلہ رپورٹ کریں',
   'Request': 'درخواست',
   'Required': 'ضروری',
+  'Select one': 'ایک منتخب کریں',
+  'Select up to': 'منتخب کریں، زیادہ سے زیادہ',
+  'Free': 'مفت',
+  'Show more': 'مزید دکھائیں',
+  'Show less': 'کم دکھائیں',
+  'Coca-Cola, Mirinda, 7Up (345ml) and mineral water.': 'Coca-Cola، Mirinda، 7Up (345ml) اور منرل واٹر۔',
+  'This adds a ready-made drinks group to your store:\n\n'
+          '• Soft Drinks (345ml) — Coca-Cola, Mirinda, 7Up — PKR 100 each\n'
+          '• Mineral Water Regular — PKR 60\n\n'
+          'It is attached to your food items. You can change any price, add photos, '
+          'switch items off or delete it afterwards.':
+      'یہ آپ کے اسٹور میں ڈرنکس کا تیار گروپ شامل کرتا ہے:\n\n'
+          '• سافٹ ڈرنکس (345ml) — Coca-Cola، Mirinda، 7Up — ہر ایک PKR 100\n'
+          '• منرل واٹر ریگولر — PKR 60\n\n'
+          'یہ آپ کے کھانے کی اشیاء کے ساتھ لگ جاتا ہے۔ بعد میں آپ کوئی بھی قیمت بدل سکتے ہیں، تصاویر لگا سکتے ہیں، '
+          'اشیاء بند کر سکتے ہیں یا اسے حذف کر سکتے ہیں۔',
   'Requires prescription': 'نسخہ ضروری ہے',
   'Resend Failed': 'دوبارہ بھیجنا ناکام',
   'Resend OTP to customer': 'گاہک کو OTP دوبارہ بھیجیں',
@@ -1149,6 +1168,7 @@ const Map<String, String> deUiPhrases = {
   'Pull to refresh and try again.': 'Zum Aktualisieren nach unten ziehen und erneut versuchen.',
   'Ready to hit the road?': 'Bereit loszufahren?',
   'Rider has not uploaded both CNIC images.': 'Der Fahrer hat nicht beide Ausweisbilder hochgeladen.',
+  'Vendor has not uploaded both CNIC images.': 'Der Verkäufer hat nicht beide Ausweisbilder hochgeladen.',
   'Saved to favourites ❤️': 'Zu Favoriten hinzugefügt ❤️',
   'Scrolled to the top.': 'Nach oben gescrollt.',
   'Session expired, please login again': 'Sitzung abgelaufen, bitte erneut anmelden',
@@ -1374,6 +1394,8 @@ const Map<String, String> deUiPhrases = {
   'Delivered Orders': 'Gelieferte Bestellungen',
   'Delivered Successfully! 🎉': 'Erfolgreich geliefert! 🎉',
   'Delivered your order': 'Hat Ihre Bestellung geliefert',
+  'Completed your errand': 'Hat Ihren Auftrag erledigt',
+  'Your rider': 'Ihr Fahrer',
   'Delivering Excellence, Every Time': 'Jedes Mal erstklassige Lieferung',
   'Delivery': 'Lieferung',
   'Delivery & Payment': 'Lieferung & Zahlung',
@@ -1699,6 +1721,22 @@ const Map<String, String> deUiPhrases = {
   'Report Delivery Exception': 'Lieferproblem melden',
   'Request': 'Anfrage',
   'Required': 'Erforderlich',
+  'Select one': 'Eine Option wählen',
+  'Select up to': 'Wählen Sie bis zu',
+  'Free': 'Kostenlos',
+  'Show more': 'Mehr anzeigen',
+  'Show less': 'Weniger anzeigen',
+  'Coca-Cola, Mirinda, 7Up (345ml) and mineral water.': 'Coca-Cola, Mirinda, 7Up (345ml) und Mineralwasser.',
+  'This adds a ready-made drinks group to your store:\n\n'
+          '• Soft Drinks (345ml) — Coca-Cola, Mirinda, 7Up — PKR 100 each\n'
+          '• Mineral Water Regular — PKR 60\n\n'
+          'It is attached to your food items. You can change any price, add photos, '
+          'switch items off or delete it afterwards.':
+      'Fügt Ihrem Shop eine fertige Getränkegruppe hinzu:\n\n'
+          '• Softdrinks (345ml) — Coca-Cola, Mirinda, 7Up — je PKR 100\n'
+          '• Mineralwasser Regular — PKR 60\n\n'
+          'Sie wird Ihren Speisen zugeordnet. Sie können danach jeden Preis ändern, Fotos hinzufügen, '
+          'Artikel deaktivieren oder die Gruppe löschen.',
   'Requires prescription': 'Rezeptpflichtig',
   'Resend Failed': 'Erneutes Senden fehlgeschlagen',
   'Resend OTP to customer': 'OTP erneut an Kunden senden',

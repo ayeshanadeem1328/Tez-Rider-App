@@ -71,7 +71,7 @@ class _CnicReviewSheetState extends State<CnicReviewSheet> {
   @override
   Widget build(BuildContext context) {
     final isPending = u.verificationStatus == 'pending';
-    final needsImages = u.role == 'rider';
+    final needsImages = u.role == 'rider' || u.role == 'vendor';
     final canApprove = !needsImages || u.hasCnicImages;
 
     return DraggableScrollableSheet(

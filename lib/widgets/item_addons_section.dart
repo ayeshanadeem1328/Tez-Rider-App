@@ -8,7 +8,7 @@ import '../services/addon_service.dart';
 import 'app_network_image.dart';
 import '../core/dynamic_translator.dart';
 import '../utils/addon_labels.dart';
-import 'addon_picker.dart';
+import 'addon_choice_list.dart';
 import 'customer/customer_home_sections.dart' show customerOpenProduct;
 
 class ItemAddonsSection extends StatefulWidget {
@@ -149,46 +149,39 @@ class _ItemAddonsSectionState extends State<ItemAddonsSection> {
       return const SizedBox.shrink();
     }
 
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF9FBF9),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2EFE3)),
-      ),
+    // Each add-on group has its own heading (name + Required / Optional),
+    // so there is no separate "Complete your meal" strip any more.
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(AddonLabels.of(_category).icon, size: 16, color: _green),
-              const SizedBox(width: 6),
-              Text(
-                AddonLabels.of(_category).title.tr,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: Color(0xFF1B5E20),
-                ),
+          if (_addonGroups.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Icon(AddonLabels.of(_category).icon, size: 16, color: _green),
+                  const SizedBox(width: 6),
+                  Text(
+                    AddonLabels.of(_category).title.tr,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: _green),
+                  ),
+                ],
               ),
-              const Spacer(),
-              Text(
-                'Add extras'.tr,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
+            ),
 
           if (_addonGroups.isNotEmpty)
             Obx(() {
               _cart.cartItems.length; // rebuild when the cart changes
-              return AddonPicker(
+              return AddonChoiceList(
                 groups: _addonGroups,
-                tile: 64,
                 qtyOf: (id) => _cart.getAddonQtyForItem(widget.itemIndex, id),
-                onSetQty: _setAddonQty,
+                onSetQty: (g, o, q) {
+                  final ok = _setAddonQty(g, o, q);
+                  if (mounted) setState(() {}); // tick / radio updates at once
+                  return ok;
+                },
                 green: _green,
               );
             }),

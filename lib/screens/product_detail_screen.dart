@@ -15,7 +15,7 @@ import '../models/product_model.dart';
 import '../services/addon_service.dart';
 import '../core/dynamic_translator.dart';
 import '../utils/product_variants.dart';
-import '../widgets/addon_picker.dart';
+import '../widgets/addon_choice_list.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/reviews/product_reviews_section.dart';
 
@@ -1019,7 +1019,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ]),
           ),
         const SizedBox(height: 12),
-        AddonPicker(
+        AddonChoiceList(
           groups: requiredGroups,
           qtyOf: (id) => _chosenAddons[id]?.qty ?? 0,
           onSetQty: _setAddonQty,

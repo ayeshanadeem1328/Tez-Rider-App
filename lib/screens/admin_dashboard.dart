@@ -337,13 +337,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w600)),
         ])),
         const SizedBox(width: 8),
-        if (isRider)
-          _actionBtn('Review CNIC', AppColors.primary, () => CnicReviewSheet.show(item))
-        else ...[
-          _actionBtn('Approve', AppColors.success, () => adminCtrl.updateStatus('users', item.id, 'approved')),
-          const SizedBox(width: 6),
-          _actionBtn('Reject', AppColors.error, () => adminCtrl.updateStatus('users', item.id, 'rejected')),
-        ],
+        // Riders and vendors both submit a CNIC; admin reviews it before approving.
+        _actionBtn('Review CNIC', AppColors.primary, () => CnicReviewSheet.show(item)),
       ]),
     );
   }
@@ -384,7 +379,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     final icon  = isRider ? Icons.two_wheeler_rounded : Icons.storefront_rounded;
 
     return GestureDetector(
-      onTap: isRider ? () => CnicReviewSheet.show(item) : null,
+      onTap: () => CnicReviewSheet.show(item),
       child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(16),

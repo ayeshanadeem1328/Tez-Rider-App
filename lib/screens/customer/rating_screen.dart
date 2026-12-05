@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../services/order_workflow_service.dart';
 import '../../widgets/order/rider_rating_card.dart';
+import '../../widgets/reviews/review_order_items_sheet.dart';
 
 class RatingScreen extends StatefulWidget {
   final String orderId;
@@ -10,7 +11,16 @@ class RatingScreen extends StatefulWidget {
   final String revieweeId;
   final String title;
 
-  const RatingScreen({super.key, required this.orderId, required this.revieweeId, required this.title});
+  /// Also offer "Review Items" (used by the automatic after-delivery prompt).
+  final bool showItemReviews;
+
+  const RatingScreen({
+    super.key,
+    required this.orderId,
+    required this.revieweeId,
+    required this.title,
+    this.showItemReviews = false,
+  });
 
   @override
   State<RatingScreen> createState() => _RatingScreenState();
@@ -67,6 +77,26 @@ class _RatingScreenState extends State<RatingScreen> {
                 subTextColor: sub,
                 onCancel: Get.back,
               ),
+              if (widget.showItemReviews) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Get.back();
+                      ReviewOrderItemsSheet.show(widget.orderId);
+                    },
+                    icon: const Icon(Icons.rate_review_rounded, size: 18),
+                    label: Text('Review Items'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFF59E0B),
+                      side: const BorderSide(color: Color(0xFFF59E0B)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                  ),
+                ),
+              ],
             ]);
           },
         ),

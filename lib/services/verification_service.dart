@@ -256,11 +256,17 @@ class VerificationService {
     required String? storeName,
     required String? storeAddress,
     required bool hasStoreLocation,
+    required String? cnic,
+    required bool hasCnicFront,
+    required bool hasCnicBack,
   }) =>
-      // Vendors do not need a CNIC or business registration document.
+      // Vendors need the owner's CNIC (admin requirement); no business registration document.
       [
         ProfileChecklistItem('owner', 'Owner details', done: _filled(name) && _filled(phone)),
         ProfileChecklistItem('profile_picture', 'Owner profile picture', done: hasOwnerPhoto),
+        ProfileChecklistItem('cnic_number', 'CNIC number', done: isValidCnic(cnic)),
+        ProfileChecklistItem('cnic_front', 'CNIC front image', done: hasCnicFront),
+        ProfileChecklistItem('cnic_back', 'CNIC back image', done: hasCnicBack),
         ProfileChecklistItem('store', 'Store information', done: _filled(storeName) && _filled(storeAddress)),
         ProfileChecklistItem('store_location', 'Store location', done: hasStoreLocation),
       ];

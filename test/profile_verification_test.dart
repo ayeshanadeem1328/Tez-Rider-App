@@ -103,8 +103,14 @@ void main() {
       expect(VerificationService.completion(rider(photo: false)), closeTo(5 / 6, 1e-9));
     });
 
-    test('vendors need no CNIC or business document', () {
-      List<ProfileChecklistItem> vendor({bool photo = true, bool location = true}) =>
+    test('vendors need the owner CNIC but no business document', () {
+      List<ProfileChecklistItem> vendor({
+        bool photo = true,
+        bool location = true,
+        String cnic = '35202-1234567-1',
+        bool front = true,
+        bool back = true,
+      }) =>
           VerificationService.vendorChecklist(
             name: 'Sara',
             phone: '03001234567',
@@ -112,10 +118,16 @@ void main() {
             storeName: 'Sara Mart',
             storeAddress: 'Main Blvd',
             hasStoreLocation: location,
+            cnic: cnic,
+            hasCnicFront: front,
+            hasCnicBack: back,
           );
       expect(VerificationService.allRequiredDone(vendor()), isTrue);
       expect(VerificationService.allRequiredDone(vendor(photo: false)), isFalse);
       expect(VerificationService.allRequiredDone(vendor(location: false)), isFalse);
+      expect(VerificationService.allRequiredDone(vendor(cnic: '')), isFalse);
+      expect(VerificationService.allRequiredDone(vendor(front: false)), isFalse);
+      expect(VerificationService.allRequiredDone(vendor(back: false)), isFalse);
     });
   });
 

@@ -401,11 +401,6 @@ class ErrandFareSummaryCard extends StatelessWidget {
                       'Estimate only — the final delivery charge is confirmed by Tez Rider when a rider accepts. The purchasing budget is what you expect items to cost; you pay the actual receipt amount.'.tr,
                       style: TextStyle(fontSize: 11, color: kErrandSub, fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Note: Company commission (${quote!.companyRate.toStringAsFixed(0)}%) and rider net share (${quote!.riderRate.toStringAsFixed(0)}%) apply only to Delivery Charge — never on your Purchasing Budget.',
-                      style: const TextStyle(fontSize: 11, color: kErrandSub),
-                    ),
                   ],
                 ),
     );

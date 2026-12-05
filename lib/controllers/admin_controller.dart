@@ -145,9 +145,30 @@ class AdminController extends GetxController {
     }
   }
 
+  /// The CNIC sheet shows the owner photo and CNIC images, so approving the
+  /// account also approves those document records (otherwise they stay
+  /// "pending" and the rider/vendor is never order-ready).
+  Future<void> _approveIdentityDocuments(dynamic userId) async {
+    for (final doc in const ['profile_photo', 'cnic']) {
+      try {
+        await _supabase.rpc('admin_review_document', params: {
+          'p_user_id': userId,
+          'p_doc_type': doc,
+          'p_approve': true,
+        });
+      } catch (e) {
+        // Not submitted yet / documents migration not deployed: account approval still stands.
+        debugPrint('admin_review_document($doc) failed: $e');
+      }
+    }
+  }
+
   Future<bool> reviewUser(UserModel u, {required bool approve, String? reason}) async {
-    if (approve && u.role == 'rider' && !u.hasCnicImages) {
-      Get.snackbar('Cannot approve'.tr, 'Rider has not uploaded both CNIC images.'.tr);
+    if (approve && (u.role == 'rider' || u.role == 'vendor') && !u.hasCnicImages) {
+      Get.snackbar('Cannot approve'.tr,
+          u.role == 'vendor'
+              ? 'Vendor has not uploaded both CNIC images.'.tr
+              : 'Rider has not uploaded both CNIC images.'.tr);
       return false;
     }
     if (!approve && (reason ?? '').trim().isEmpty) {
@@ -178,6 +199,7 @@ class AdminController extends GetxController {
         Get.snackbar('Error'.tr, lastError.value!);
         return false;
       }
+      if (approve) await _approveIdentityDocuments(u.id);
       _patchLocalUser(riders, u.id, s);
       _patchLocalUser(vendors, u.id, s);
       _patchLocalUser(allUsers, u.id, s);

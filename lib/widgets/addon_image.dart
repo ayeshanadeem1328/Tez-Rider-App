@@ -31,17 +31,44 @@ class AddonImage extends StatelessWidget {
     this.fill = 0.86,
   });
 
+  /// Bundled product photo for the menu add-ons (Coca-Cola, Mirinda, 7Up,
+  /// Mineral Water, Raita, White Sauce); null for anything else.
+  static String? assetFor(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('coca') || n.contains('coke')) return 'assets/images/drink_coca_cola.png';
+    if (n.contains('mirinda')) return 'assets/images/drink_mirinda.png';
+    if (n.contains('7up') || n.contains('7 up') || n.contains('seven up')) return 'assets/images/drink_7up.png';
+    if (n.contains('water') || n.contains('aquafina')) return 'assets/images/drink_mineral_water.png';
+    if (n.contains('raita')) return 'assets/images/side_raita.png';
+    if (n.contains('white sauce') || n.contains('mayo')) return 'assets/images/side_white_sauce.png';
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final url = imageUrl?.trim() ?? '';
     final art = AddonArt(name: name, groupName: groupName, fill: fill, background: background);
+    final asset = assetFor(name);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
         width: width,
         height: height,
         child: url.isEmpty
-            ? art
+            ? (asset == null
+                ? art
+                : asset.contains('/side_')
+                    // Food photos fill the tile.
+                    ? Image.asset(asset, width: width, height: height, fit: BoxFit.cover, cacheWidth: 240,
+                        errorBuilder: (_, __, ___) => art)
+                    // Bottles on white are shown whole.
+                    : ColoredBox(
+                        color: Colors.white,
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Image.asset(asset, fit: BoxFit.contain, cacheWidth: 240, errorBuilder: (_, __, ___) => art),
+                        ),
+                      ))
             : AppNetworkImage(
                 imageUrl: url,
                 width: width,
@@ -72,6 +99,11 @@ class AddonArt extends StatelessWidget {
   final double fill;
   final bool background;
   const AddonArt({super.key, required this.name, this.groupName = '', this.fill = 0.86, this.background = true});
+
+  /// True for drinks (soft drinks, water, fresh drinks) — the only add-ons
+  /// that get a picture in the add-on list.
+  static bool isDrink(String name, [String groupName = '']) =>
+      AddonArt(name: name, groupName: groupName)._style().kind != _Kind.food;
 
   static const _flavours = <String, Color>{
     'coca-cola': Color(0xFFD32F2F),

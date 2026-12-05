@@ -19,6 +19,14 @@ class RiderRatingCard extends StatefulWidget {
   final Color subTextColor;
   final bool flat;
 
+  /// Optional: load / submit the rating for something other than a store
+  /// order (e.g. a personal errand). Defaults to the order rating RPCs.
+  final Future<WorkflowResult> Function()? loadRating;
+  final Future<WorkflowResult> Function(int rating, String comment)? submitRating;
+
+  /// Line under the rider's name; defaults to "Delivered your order".
+  final String? subtitle;
+
   const RiderRatingCard({
     super.key,
     required this.orderId,
@@ -31,6 +39,9 @@ class RiderRatingCard extends StatefulWidget {
     this.textColor = const Color(0xFF1A1340),
     this.subTextColor = const Color(0xFF6B6B8A),
     this.flat = false,
+    this.loadRating,
+    this.submitRating,
+    this.subtitle,
   });
 
   @override
@@ -70,7 +81,9 @@ class _RiderRatingCardState extends State<RiderRatingCard> {
   }
 
   Future<void> _load() async {
-    final res = await OrderWorkflowService.riderRating(widget.orderId);
+    final res = widget.loadRating != null
+        ? await widget.loadRating!()
+        : await OrderWorkflowService.riderRating(widget.orderId);
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -89,7 +102,9 @@ class _RiderRatingCardState extends State<RiderRatingCard> {
   Future<void> _submit() async {
     if (_selected < 1 || _submitting) return;
     setState(() => _submitting = true);
-    final res = await OrderWorkflowService.submitRiderRating(widget.orderId, _selected, comment: _comment.text);
+    final res = widget.submitRating != null
+        ? await widget.submitRating!(_selected, _comment.text)
+        : await OrderWorkflowService.submitRiderRating(widget.orderId, _selected, comment: _comment.text);
     if (!mounted) return;
     if (res.success || res.data['already_rated'] == true) {
       setState(() {
@@ -195,7 +210,7 @@ class _RiderRatingCardState extends State<RiderRatingCard> {
         const SizedBox(height: 10),
         Text(widget.riderName, style: TextStyle(color: widget.textColor, fontWeight: FontWeight.w800, fontSize: 16)),
         const SizedBox(height: 2),
-        Text('Delivered your order'.tr, style: TextStyle(color: widget.subTextColor, fontSize: 12.5)),
+        Text(widget.subtitle ?? 'Delivered your order'.tr, style: TextStyle(color: widget.subTextColor, fontSize: 12.5)),
         const SizedBox(height: 14),
         Text('How was your delivery experience with $first?',
             textAlign: TextAlign.center,

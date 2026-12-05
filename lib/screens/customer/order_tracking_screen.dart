@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -142,6 +143,44 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     _bindRiderGps();
     _updateRoutes(force: prevStatus != _status);
     _fitMap();
+    _maybePromptRating();
+  }
+
+  bool _ratingPromptChecked = false;
+
+  /// Once per order: after delivery, open the rating dialog automatically
+  /// (rider stars + "Review Items"). Skipped if already rated or shown before.
+  Future<void> _maybePromptRating() async {
+    if (_ratingPromptChecked || _status != OrderStatus.delivered || _rider == null) return;
+    // Only the customer who placed the order (never vendor / admin / rider).
+    if (_data?['viewer']?.toString() != 'customer') return;
+    final review = _data?['my_rider_review'];
+    if (review is Map && review['rating'] != null) {
+      _ratingPromptChecked = true;
+      return;
+    }
+    final id = _orderId;
+    if (id == null) return;
+    _ratingPromptChecked = true;
+    final key = 'rating_prompt_shown_order_$id';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(key) == true) return;
+      await prefs.setBool(key, true);
+    } catch (_) {
+      return; // no local storage: never risk showing it repeatedly
+    }
+    if (!mounted || Get.isDialogOpen == true || Get.isBottomSheetOpen == true) return;
+    await Future.delayed(const Duration(milliseconds: 600));
+    if (!mounted || Get.isDialogOpen == true) return;
+    Get.dialog(
+      RatingScreen(
+        orderId: id.toString(),
+        revieweeId: _rider?['id']?.toString() ?? '',
+        title: 'Rate your delivery'.tr,
+        showItemReviews: true,
+      ),
+    );
   }
 
   void _bindRiderGps() {

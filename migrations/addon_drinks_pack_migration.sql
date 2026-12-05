@@ -7,10 +7,9 @@
 -- carried extras the vendor never offered. The app no longer shows them.
 --
 -- This migration gives every vendor that sells food a real drinks menu:
---   * Soft Drinks — Regular / 500ml / 1 Litre / 1.5 Litre
---     (Coca-Cola, Pepsi, Sprite, 7Up, Fanta, Mirinda, Mountain Dew)
---   * Mineral Water — Small (500ml) / Large (1.5L)
---   * Fresh Drinks — Fresh Lime, Fresh Lemonade, Mint Margarita
+--   * Soft Drinks (345ml) — Coca-Cola, Mirinda, 7Up at PKR 100,
+--     plus Mineral Water Regular at PKR 60
+--     (one group only; larger sizes and fresh drinks were removed)
 -- Each pack is attached to the vendor's food items. Vendors see it under
 -- Add-ons & Suggestions, where they can change prices, add photos, switch
 -- options off, detach or delete groups. Prices below are defaults.
@@ -44,7 +43,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_flavours TEXT[] := ARRAY['Coca-Cola', 'Pepsi', 'Sprite', '7Up', 'Fanta', 'Mirinda', 'Mountain Dew'];
+  v_flavours TEXT[] := ARRAY['Coca-Cola', 'Mirinda', '7Up'];
   v_pack JSONB;
   g JSONB;
   o JSONB;
@@ -54,24 +53,13 @@ DECLARE
 BEGIN
   IF p_vendor_id IS NULL THEN RETURN 0; END IF;
 
+  -- One group only (see addon_drinks_single_menu_migration.sql):
+  -- soft drinks 345ml PKR 100 each + Mineral Water Regular PKR 60.
   v_pack := jsonb_build_array(
-    jsonb_build_object('name', 'Soft Drinks — Regular', 'description', 'Chilled regular bottle (345ml)',
-      'max', 5, 'options', (SELECT jsonb_agg(jsonb_build_object('name', f || ' Regular', 'price', 100)) FROM unnest(v_flavours) f)),
-    jsonb_build_object('name', 'Soft Drinks — 500ml', 'description', 'Chilled 500ml bottle',
-      'max', 5, 'options', (SELECT jsonb_agg(jsonb_build_object('name', f || ' 500ml', 'price', 130)) FROM unnest(v_flavours) f)),
-    jsonb_build_object('name', 'Soft Drinks — 1 Litre', 'description', 'Chilled 1 litre bottle',
-      'max', 5, 'options', (SELECT jsonb_agg(jsonb_build_object('name', f || ' 1 Litre', 'price', 200)) FROM unnest(v_flavours) f)),
-    jsonb_build_object('name', 'Soft Drinks — 1.5 Litre', 'description', 'Chilled 1.5 litre bottle — great for sharing',
-      'max', 5, 'options', (SELECT jsonb_agg(jsonb_build_object('name', f || ' 1.5 Litre', 'price', 260)) FROM unnest(v_flavours) f)),
-    jsonb_build_object('name', 'Mineral Water', 'description', 'Sealed mineral water',
-      'max', 5, 'options', jsonb_build_array(
-        jsonb_build_object('name', 'Mineral Water Small (500ml)', 'price', 60),
-        jsonb_build_object('name', 'Mineral Water Large (1.5L)', 'price', 120))),
-    jsonb_build_object('name', 'Fresh Drinks', 'description', 'Freshly made',
-      'max', 3, 'options', jsonb_build_array(
-        jsonb_build_object('name', 'Fresh Lime', 'price', 150),
-        jsonb_build_object('name', 'Fresh Lemonade', 'price', 150),
-        jsonb_build_object('name', 'Mint Margarita', 'price', 250)))
+    jsonb_build_object('name', 'Soft Drinks (345ml)', 'description', 'Chilled 345ml bottle',
+      'max', 5, 'options',
+      (SELECT jsonb_agg(jsonb_build_object('name', f || ' 345ml', 'price', 100)) FROM unnest(v_flavours) f)
+        || jsonb_build_array(jsonb_build_object('name', 'Mineral Water Regular', 'price', 60)))
   );
 
   FOR g IN SELECT * FROM jsonb_array_elements(v_pack) LOOP

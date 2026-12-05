@@ -15,6 +15,7 @@ import '../../widgets/errands/errand_form_widgets.dart';
 import '../../widgets/app_network_image.dart';
 import '../../widgets/delivery_otp_card.dart';
 import '../../widgets/errands/errand_tracking_widgets.dart';
+import '../../widgets/order/rider_rating_card.dart';
 import '../chat_rooms_screen.dart';
 import 'errand_rider_selection_screen.dart';
 
@@ -315,6 +316,26 @@ class _PersonalErrandTrackingScreenState
                     riderVehicle: _riderVehicle,
                   ),
                   const SizedBox(height: 16),
+                  // Completed errand: the customer rates the rider (hidden
+                  // until the errand is completed / if already unavailable).
+                  if (errand.isCompleted) ...[
+                    RiderRatingCard(
+                      key: ValueKey('errand-rating-${errand.id}'),
+                      orderId: errand.id,
+                      riderName: _riderName ?? 'Your rider'.tr,
+                      riderPhoto: _riderPhoto,
+                      subtitle: 'Completed your errand'.tr,
+                      loadRating: () => ErrandWorkflowService.riderRating(errand.id),
+                      submitRating: (rating, comment) =>
+                          ErrandWorkflowService.submitRiderRating(errand.id, rating, comment: comment),
+                      onRated: () {
+                        final id = errand.riderId;
+                        _loadedRiderId = null; // refresh the rider's average rating
+                        _ensureRiderLoaded(id);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                 ] else if (errand.isLive) ...[
                   Container(
                     padding: const EdgeInsets.all(16),
