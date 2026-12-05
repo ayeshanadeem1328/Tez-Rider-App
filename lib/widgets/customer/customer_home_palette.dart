@@ -50,23 +50,5 @@ class CustomerHomePalette {
 
   static Color accent(int i) => _accents[i % _accents.length];
 
-  /// The three colours category tiles cycle through: emerald, orange, coral.
-  static const _categoryColors = <Color>[
-    Color(0xFF1E7A4C),
-    Color(0xFFF2994A),
-    Color(0xFFE5676F),
-  ];
-
-  /// Strong colour for category tile [i] (ring and selected label).
-  static Color categoryColor(int i) => _categoryColors[i % _categoryColors.length];
-
-  /// Soft background for category tile [i], darkened in dark mode.
-  static Color categoryTint(int i) {
-    final c = categoryColor(i);
-    return Get.isDarkMode
-        ? Color.lerp(c, const Color(0xFF141F19), 0.70)!
-        : Color.lerp(c, Colors.white, 0.80)!;
-  }
-
   static Color get highlight => Get.isDarkMode ? saffron.withValues(alpha: 0.30) : cream;
 }

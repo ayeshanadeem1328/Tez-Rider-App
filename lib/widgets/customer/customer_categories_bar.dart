@@ -81,13 +81,11 @@ class CustomerCategoriesBar extends StatelessWidget {
           final hasImage = asset != null || (imageUrl != null && imageUrl.isNotEmpty);
           final sel = selectedIndex == i;
           final icon = iconFor(name);
-          // Tiles cycle through three colours so neighbours never match.
-          final catColor = CustomerHomePalette.categoryColor(i);
-          final tint = CustomerHomePalette.categoryTint(i);
+          final tint = sel ? CustomerHomePalette.tint(0) : CustomerHomePalette.softTint(i + 1);
 
           final fallback = Center(
             child: icon != null
-                ? Icon(icon, size: 28, color: catColor)
+                ? Icon(icon, size: 28, color: purple)
                 : Text(emojiFor(name), style: const TextStyle(fontSize: 28)),
           );
 
@@ -126,61 +124,57 @@ class CustomerCategoriesBar extends StatelessWidget {
                         height: 72,
                         // Round tile with a thin outline; pictures fill the
                         // circle instead of sitting inside a thick tinted frame.
-                        // Coloured disc and ring; pictures sit on a white
-                        // centre so their own white backgrounds blend in.
+                        // Round tile with a thin outline; pictures fill the
+                        // circle instead of sitting inside a thick tinted frame.
                         decoration: BoxDecoration(
-                          color: tint,
+                          color: hasImage ? Colors.white : tint,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: sel ? catColor : catColor.withValues(alpha: 0.45),
-                            width: sel ? 2.5 : 1.5,
+                            color: sel ? purple : Colors.black.withValues(alpha: 0.10),
+                            width: sel ? 2 : 1,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: catColor.withValues(alpha: sel ? 0.30 : 0.10),
+                              color: sel
+                                  ? purple.withValues(alpha: 0.22)
+                                  : Colors.black.withValues(alpha: 0.04),
                               blurRadius: sel ? 12 : 6,
                               offset: const Offset(0, 3),
                             ),
                           ],
                         ),
                         child: asset != null
-                            ? Padding(
-                                padding: const EdgeInsets.all(5),
-                                child: ClipOval(
-                                  child: ColoredBox(
-                                    color: Colors.white,
-                                    // Small inset so the corners of square
-                                    // pictures aren't cut by the circle;
-                                    // contain keeps tall ones (ice cream) whole.
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(6),
-                                      child: Image.asset(
-                                        asset,
-                                        width: double.infinity,
-                                        height: double.infinity,
-                                        fit: BoxFit.contain,
-                                        cacheWidth: 200,
-                                        errorBuilder: (_, __, ___) => fallback,
-                                      ),
+                            ? ClipOval(
+                                child: ColoredBox(
+                                  color: Colors.white,
+                                  // Small inset so the corners of square
+                                  // pictures aren't cut by the circle;
+                                  // contain keeps tall ones (ice cream) whole.
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(7),
+                                    child: Image.asset(
+                                      asset,
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                      fit: BoxFit.contain,
+                                      cacheWidth: 200,
+                                      errorBuilder: (_, __, ___) => fallback,
                                     ),
                                   ),
                                 ),
                               )
                             : hasImage
-                            ? Padding(
-                                padding: const EdgeInsets.all(5),
-                                child: ClipOval(
-                                  child: AppNetworkImage(
-                                    imageUrl: imageUrl!,
-                                    memCacheWidth: 200,
-                                    fit: BoxFit.cover,
-                                    placeholder: (_, __) => Shimmer.fromColors(
-                                      baseColor: Colors.grey.shade200,
-                                      highlightColor: Colors.grey.shade100,
-                                      child: Container(color: Colors.white),
-                                    ),
-                                    errorWidget: (_, __, ___) => fallback,
+                            ? ClipOval(
+                                child: AppNetworkImage(
+                                  imageUrl: imageUrl!,
+                                  memCacheWidth: 200,
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, __) => Shimmer.fromColors(
+                                    baseColor: Colors.grey.shade200,
+                                    highlightColor: Colors.grey.shade100,
+                                    child: Container(color: Colors.white),
                                   ),
+                                  errorWidget: (_, __, ___) => fallback,
                                 ),
                               )
                             : fallback,
@@ -190,7 +184,7 @@ class CustomerCategoriesBar extends StatelessWidget {
                     AnimatedDefaultTextStyle(
                       duration: const Duration(milliseconds: 220),
                       style: TextStyle(
-                        color: sel ? catColor : textSubColor,
+                        color: sel ? purple : textSubColor,
                         fontSize: 12,
                         fontWeight: sel ? FontWeight.w800 : FontWeight.w500,
                       ),
