@@ -52,26 +52,29 @@ class AppColors {
   static const catTailoring = Color(0xFF8B5CF6);
   static const catElectronics = Color(0xFF2563EB);
 
-  // Login / signup roles. Header, glow and "Sign in" button use the app's
-  // brand green for every role (one consistent brand); each role is told apart
-  // by its tile, in colours already used in the app UI: mint, beige, blush pink.
+  // Login / signup roles: the whole screen (header, glow, "Sign in" button)
+  // takes the role's colour, the same family as its tile: customer green,
+  // vendor beige, rider pink. Main colours are deep enough for white text.
   static const roleCustomer = Color(0xFF1E7A4C);
   static const roleCustomerAccent = Color(0xFF2E9E66);
   static const roleCustomerSoft = Color(0xFFD3EEDC);
   static const roleCustomerTile = Color(0xFFD3EEDC); // mint (home category tint)
   static const roleCustomerInk = Color(0xFF1E7A4C);
 
-  static const roleVendor = Color(0xFF1E7A4C);
-  static const roleVendorAccent = Color(0xFF2E9E66);
+  static const roleVendor = Color(0xFFA67C52); // beige / camel
+  static const roleVendorAccent = Color(0xFFC9A77C);
   static const roleVendorSoft = Color(0xFFF1E3C6);
   static const roleVendorTile = Color(0xFFF1E3C6); // beige
-  static const roleVendorInk = Color(0xFF1E7A4C);
+  static const roleVendorInk = Color(0xFFA67C52);
 
-  static const roleRider = Color(0xFF1E7A4C);
-  static const roleRiderAccent = Color(0xFF2E9E66);
+  static const roleRider = Color(0xFFD0607F); // pink
+  static const roleRiderAccent = Color(0xFFE98AA0);
   static const roleRiderSoft = Color(0xFFFBDCE0);
   static const roleRiderTile = Color(0xFFFBDCE0); // blush pink (home category tint)
-  static const roleRiderInk = Color(0xFFE5876F); // berry (home palette)
+  static const roleRiderInk = Color(0xFFD0607F);
+
+  /// Dark start of a role's header gradient.
+  static Color roleHeaderStart(Color role) => Color.lerp(role, Colors.black, 0.55)!;
 
   static const roleAdmin = Color(0xFF2563EB);
 
@@ -464,11 +467,85 @@ class AppTheme {
           color: AppColors.textPrimaryDark,
         ),
       ),
+      // Every component theme the light theme sets is set here too, with the
+      // same sizes and shapes. When the theme switches, Flutter animates
+      // between the two; a value present on one side only (e.g. the outlined
+      // button's full-width minimumSize) was blended with "nothing", gave NaN
+      // sizes and the red "GlobalKey ink renderer used multiple times" error.
       cardTheme: CardThemeData(
         color: AppColors.bgCardDark,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        shadowColor: Colors.black.withValues(alpha: 0.30),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primaryLight,
+          side: const BorderSide(color: AppColors.primaryLight, width: 1.4),
+          minimumSize: const Size(double.infinity, 54),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primaryLight,
+          textStyle: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.accent,
+        foregroundColor: Colors.white,
+        elevation: 4,
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        menuStyle: MenuStyle(
+          shape: WidgetStateProperty.all(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+          ),
+          elevation: WidgetStateProperty.all(6),
+          padding: WidgetStateProperty.all(
+            const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.bgSectionDark,
+        selectedColor: AppColors.primaryLight,
+        labelStyle: GoogleFonts.poppins(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textPrimaryDark,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        side: BorderSide.none,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.bgSectionDark,
+        contentTextStyle: GoogleFonts.poppins(
+          color: AppColors.textPrimaryDark,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -490,12 +567,21 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: const BorderSide(
             color: AppColors.primaryLight,
-            width: 1.5,
+            width: 1.6,
           ),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(color: AppColors.error, width: 1.5),
         ),
         hintStyle: GoogleFonts.poppins(
           color: AppColors.textSecondaryDark,
           fontSize: 14,
+        ),
+        labelStyle: GoogleFonts.poppins(
+          color: AppColors.textSecondaryDark,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -523,6 +609,15 @@ class AppTheme {
         selectedItemColor: AppColors.primaryLight,
         unselectedItemColor: AppColors.textSecondaryDark,
         type: BottomNavigationBarType.fixed,
+        elevation: 0,
+        selectedLabelStyle: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.bgCardDark,

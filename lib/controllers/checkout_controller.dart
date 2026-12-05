@@ -109,13 +109,14 @@ class CheckoutController extends GetxController {
 
   bool get hasPrescriptionItems => cart.cartItems.any(_itemNeedsPrescription);
 
-  /// Any medicine in the cart: the customer must attach a prescription photo
-  /// or tick the responsibility declaration.
+  /// Any medicine in the cart: the responsibility declaration must be ticked.
+  /// A prescription photo is optional; for medicines that need one, the
+  /// pharmacy reviews the order (with the photo, or with the declaration
+  /// only) and accepts or rejects it.
   bool get needsPrescriptionOrDeclaration => hasMedicineItems || hasPrescriptionItems;
 
-  /// True once a photo is attached or the declaration is ticked.
-  bool get prescriptionRequirementMet =>
-      prescriptionImage.value != null || medicineDeclarationAccepted.value;
+  /// The declaration is always required for medicines; the photo is optional.
+  bool get prescriptionRequirementMet => medicineDeclarationAccepted.value;
 
   Future<void> pickPrescription(ImageSource source) async {
     try {
@@ -402,8 +403,8 @@ class CheckoutController extends GetxController {
     // Medicines: a prescription photo OR the ticked declaration. One of the
     // two is required; the pharmacy reviews either before accepting.
     if (needsPrescriptionOrDeclaration && !prescriptionRequirementMet) {
-      _warn('Prescription or declaration required'.tr,
-          'Attach a photo of your prescription, or tick the responsibility declaration.'.tr);
+      _warn('Declaration Required'.tr,
+          'Please tick the medicine responsibility declaration. A prescription photo is optional.'.tr);
       return false;
     }
     return true;
@@ -460,11 +461,12 @@ class CheckoutController extends GetxController {
 
       String? prescriptionPath;
       if (needsPrescriptionOrDeclaration && !prescriptionRequirementMet) {
-        _warn('Prescription or declaration required'.tr,
-            'Attach a photo of your prescription, or tick the responsibility declaration.'.tr);
+        _warn('Declaration Required'.tr,
+            'Please tick the medicine responsibility declaration. A prescription photo is optional.'.tr);
         return const [];
       }
-      final bytes = needsPrescriptionOrDeclaration ? prescriptionImage.value : null;
+      // The optional photo only matters for medicines a pharmacy must review.
+      final bytes = hasPrescriptionItems ? prescriptionImage.value : null;
       if (bytes != null) {
         prescriptionUploading.value = true;
         try {

@@ -34,6 +34,8 @@ class ErrandStatuses {
     return s == requested || s == awaitingAcceptance;
   }
 
+  static bool isPharmacy(String? category) => (category ?? '').trim().toLowerCase() == 'pharmacy';
+
   static bool needsReceipt(String? category, double purchasingBudget) =>
       (category ?? '').trim().toLowerCase() == 'shopping' || purchasingBudget > 0;
 
@@ -136,6 +138,7 @@ class ErrandStatuses {
 class ErrandCategories {
   static const List<String> all = [
     'Shopping',
+    'Pharmacy',
     'Store Pickup',
     'Tailor',
     'Documents',
@@ -148,6 +151,8 @@ class ErrandCategories {
     switch ((cat ?? '').toLowerCase().trim()) {
       case 'shopping':
         return '🛍️';
+      case 'pharmacy':
+        return '💊';
       case 'store pickup':
         return '🏬';
       case 'tailor':
@@ -185,7 +190,12 @@ class ErrandServiceType {
     required this.icon,
   });
 
-  bool get isShoppingLike => category == 'Shopping' || category == 'Store Pickup';
+  bool get isShoppingLike =>
+      category == 'Shopping' || category == 'Store Pickup' || category == 'Pharmacy';
+
+  /// Medicines bought by the rider: optional prescription photo (shown to the
+  /// rider for the pharmacy) and a required responsibility declaration.
+  bool get isPharmacy => category == 'Pharmacy';
 
   static const List<ErrandServiceType> all = [
     ErrandServiceType(
@@ -209,6 +219,17 @@ class ErrandServiceType {
           'Please purchase the listed items on my behalf. I have added the products, quantities and my estimated budget, along with any brand, size or shopping preferences.',
       titleHint: 'e.g. Buy a school bag and stationery',
       icon: Icons.shopping_bag_rounded,
+    ),
+    ErrandServiceType(
+      id: 'pharmacy',
+      category: 'Pharmacy',
+      title: 'Medicine from Pharmacy',
+      summary:
+          'A rider buys your medicines from a pharmacy. List the medicines and quantities, add a photo of your prescription if you have one, and the rider shows it at the pharmacy.',
+      defaultDescription:
+          'Please buy the listed medicines from a pharmacy and deliver them to me. If I attached a prescription photo, please show it to the pharmacist.',
+      titleHint: 'e.g. Buy Panadol and cough syrup',
+      icon: Icons.medication_rounded,
     ),
     ErrandServiceType(
       id: 'store_pickup',

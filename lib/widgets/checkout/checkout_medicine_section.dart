@@ -4,8 +4,8 @@ import 'package:get/get.dart';
 import '../../controllers/checkout_controller.dart';
 import 'checkout_contact_section.dart';
 
-/// The responsibility declaration for medicines. Required when no
-/// prescription photo is attached (see CheckoutPrescriptionSection).
+/// The responsibility declaration for medicines. Always required: no order
+/// with a medicine is placed until it is ticked (the photo is optional).
 class CheckoutMedicineSection extends StatelessWidget {
   final CheckoutController ctrl;
   final Color green;
@@ -16,7 +16,6 @@ class CheckoutMedicineSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       if (!ctrl.needsPrescriptionOrDeclaration) return const SizedBox.shrink();
-      final hasPhoto = ctrl.prescriptionImage.value != null;
       final missing = !ctrl.prescriptionRequirementMet;
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         CheckoutSectionTitle('Medicine Responsibility Declaration'.tr),
@@ -36,7 +35,7 @@ class CheckoutMedicineSection extends StatelessWidget {
             title: Text('I am ordering this medicine on my own responsibility.'.tr),
             subtitle: Text(
               '${'I confirm that the medicine and quantity are accurate and suitable for me. The vendor may reject any unsafe or legally restricted order.'.tr}\n'
-              '${hasPhoto ? 'Optional: you attached a prescription photo.'.tr : 'Required if you do not attach a prescription photo.'.tr}',
+              'Required to place your order.'.tr,
             ),
           ),
         ),

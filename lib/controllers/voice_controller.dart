@@ -19,6 +19,7 @@ import '../services/voice_actions.dart';
 import '../controllers/cart_controller.dart';
 import '../models/product_model.dart';
 import '../screens/customer/personal_errands_screen.dart';
+import '../models/personal_errand_model.dart';
 import '../services/category_service.dart';
 import '../services/product_matcher.dart';
 import '../services/voice_reply_language.dart';
@@ -143,9 +144,10 @@ class VoiceController extends GetxController {
     final lang = Get.isRegistered<LanguageController>()
         ? LanguageController.to.currentLanguage
         : null;
-    final localeId = lang?.sttLocale ?? 'en_US';
+    final localeId = await _sttLocaleFor(lang?.sttLocale ?? 'en_US');
 
     try {
+      _alternates = const [];
       await _speech.listen(
         listenOptions: stt.SpeechListenOptions(
           localeId: localeId,
@@ -154,6 +156,12 @@ class VoiceController extends GetxController {
         ),
         onResult: (res) {
           currentTranscript.value = res.recognizedWords;
+          // Other guesses of the recogniser ("maths" / "mask" / "masks"), used
+          // when the first guess matches no product.
+          _alternates = res.alternates
+              .map((a) => a.recognizedWords.trim())
+              .where((w) => w.isNotEmpty && w != res.recognizedWords.trim())
+              .toList();
           if (res.finalResult) {
             _onListeningDone();
           }
@@ -163,6 +171,26 @@ class VoiceController extends GetxController {
       debugPrint('Error starting listening: $e');
       status.value = VoiceStatus.idle;
     }
+  }
+
+  List<String> _alternates = const [];
+  List<String>? _deviceLocales;
+
+  /// English speech is recognised with the Indian-English model when the
+  /// phone has it: it understands Pakistani accents and Roman Urdu words
+  /// ("order karo", "mangwao", "biryani") far better than US English, which
+  /// heard "mask" as "maths". Other languages keep their own locale.
+  Future<String> _sttLocaleFor(String wanted) async {
+    if (!wanted.startsWith('en')) return wanted;
+    try {
+      _deviceLocales ??= (await _speech.locales()).map((l) => l.localeId.replaceAll('-', '_')).toList();
+      for (final id in ['en_PK', 'en_IN']) {
+        if (_deviceLocales!.contains(id)) return id;
+      }
+    } catch (e) {
+      debugPrint('STT locales unavailable: $e');
+    }
+    return wanted;
   }
 
   Future<void> stopListening() async {
@@ -182,7 +210,36 @@ class VoiceController extends GetxController {
     }
 
     status.value = VoiceStatus.thinking;
-    processVoiceCommand(query);
+    final alternates = _alternates;
+    _alternates = const [];
+    _pickTranscript(query, alternates).then((best) {
+      if (best != query) currentTranscript.value = best;
+      processVoiceCommand(best);
+    });
+  }
+
+  /// The recogniser's first guess, unless it is a product search that finds
+  /// nothing while another guess names a real product.
+  Future<String> _pickTranscript(String primary, List<String> alternates) async {
+    if (alternates.isEmpty) return primary;
+    try {
+      final names = await _categoryNames();
+      final products = _availableProducts();
+      bool usable(String s) {
+        final i = VoiceIntentParser.parse(s, categoryNames: names);
+        if (i.type != VoiceIntentType.productSearch) return i.type != VoiceIntentType.none;
+        final q = i.category == null ? (i.query ?? '') : '${i.category} ${i.query}';
+        return ProductMatcher.match(q, products, categoryNames: names).isExact;
+      }
+
+      if (usable(primary)) return primary;
+      for (final a in alternates.take(4)) {
+        if (usable(a)) return a;
+      }
+    } catch (e) {
+      debugPrint('Voice alternates check failed: $e');
+    }
+    return primary;
   }
 
   String _replyLang = 'en';
@@ -338,7 +395,13 @@ class VoiceController extends GetxController {
         await _go('Opening your profile.', () => const ProfileScreen());
         return;
       case VoiceIntentType.personalServices:
-        await _go('Opening Personal Services.', () => const PersonalErrandsScreen());
+        final serviceId = intent.topic;
+        if (serviceId != null) {
+          final title = ErrandServiceType.byId(serviceId).title;
+          await _go('Opening $title. Tell the rider what you need.', () => PersonalErrandsScreen(initialServiceId: serviceId));
+        } else {
+          await _go('Opening Personal Services.', () => const PersonalErrandsScreen());
+        }
         return;
       case VoiceIntentType.notifications:
         await _go('Opening your notifications.', () => NotificationsScreen());
@@ -557,7 +620,8 @@ class VoiceController extends GetxController {
     if (prodCtrl != null && prodCtrl.products.isEmpty) {
       await prodCtrl.refreshProducts();
     }
-    final wantsAdd = _matches(raw, ['order', 'buy', 'add', 'chahiye', 'mangwao', 'mangwa do', 'khareedna']);
+    final wantsAdd = _matches(raw, ['order', 'buy', 'add', 'chahiye', 'mangwao', 'mangwa do', 'khareedna',
+        'آرڈر', 'منگواؤ', 'منگوا', 'چاہیے', 'چاہئے', 'خریدو']);
     if (await VoiceActions.instance.handleMultipleItems(_io, raw, add: wantsAdd)) return;
 
     final names = await _categoryNames();

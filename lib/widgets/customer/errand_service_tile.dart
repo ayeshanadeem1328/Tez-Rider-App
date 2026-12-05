@@ -13,6 +13,7 @@ const kErrandServiceArt = <String, String>{
   'store_pickup': '🏪',
   'tailor': '🧵',
   'documents': '📄',
+  'pharmacy': '💊',
   'parcel': '🎁',
   'pick_drop': '🛵',
   'custom': '✨',

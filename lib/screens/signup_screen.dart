@@ -419,7 +419,7 @@ class _SignupScreenState extends State<SignupScreen> {
             height: size.height * 0.42,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [const Color(0xFF0F351B), roleColor],
+                colors: [AppColors.roleHeaderStart(roleColor), roleColor],
                 begin: AlignmentDirectional.topStart,
                 end: AlignmentDirectional.bottomEnd,
               ),

@@ -108,6 +108,10 @@ class MyApp extends StatelessWidget {
     return r == AppRoutes.customerHome.toLowerCase() || r == '/customerdashboard';
   }
 
+  /// The AI assistant chat, opened by class.
+  static bool _isAssistantRoute(String route) =>
+      route.trim().toLowerCase().replaceAll('_', '').contains('aiassistant');
+
   static bool _isVoiceHiddenRoute(String route) {
     final normalized = route.trim().toLowerCase();
     return normalized.isEmpty ||
@@ -174,8 +178,19 @@ class MyApp extends StatelessWidget {
                   if (SplashScreen.isShowing.value || _isVoiceHiddenRoute(route)) {
                     return const SizedBox.shrink();
                   }
-                  // Customer home shows its mic next to the bell instead.
-                  final headerMode = _voice().micInHeader.value && _isCustomerHomeRoute(route);
+                  // The mic button lives only on the customer home tab (in the
+                  // header, next to the bell) and on the AI assistant. Anywhere
+                  // else there is no floating button; while a voice command is
+                  // still running there (e.g. after it opened search results)
+                  // only the small status bubble is shown.
+                  final voice = _voice();
+                  final onHomeTab = _isCustomerHomeRoute(route) && voice.micInHeader.value;
+                  final onAssistant = _isAssistantRoute(route);
+                  final voiceBusy = voice.status.value != VoiceStatus.idle;
+                  if (!onHomeTab && !onAssistant && !voiceBusy) {
+                    return const SizedBox.shrink();
+                  }
+                  final headerMode = !onAssistant;
                   return Positioned.fill(
                     child: IgnorePointer(
                       ignoring: false,

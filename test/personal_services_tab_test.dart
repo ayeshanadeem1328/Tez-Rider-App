@@ -40,7 +40,7 @@ void main() {
     expect(find.text('Request a Rider'), findsOneWidget);
     expect(find.text('Live tracking'), findsOneWidget);
     expect(find.text('What do you need?'), findsOneWidget);
-    expect(find.text('8 services'), findsOneWidget);
+    expect(find.text('9 services'), findsOneWidget);
     expect(find.text('Market Shopping'), findsOneWidget);
     expect(find.text('Custom Request'), findsOneWidget);
     expect(find.text('How it works'), findsOneWidget);

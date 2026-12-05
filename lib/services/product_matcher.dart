@@ -101,6 +101,31 @@ class ProductMatcher {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
+  static final RegExp _urduLetters = RegExp(r'[؀-ۿ]');
+
+  /// True when [s] contains Urdu / Arabic script.
+  static bool hasUrduScript(String s) => _urduLetters.hasMatch(s);
+
+  static const Map<String, String> _urduToRoman = {
+    'آ': 'aa', 'ا': 'a', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ٹ': 't', 'ث': 's', 'ج': 'j', 'چ': 'ch',
+    'ح': 'h', 'خ': 'kh', 'د': 'd', 'ڈ': 'd', 'ذ': 'z', 'ر': 'r', 'ڑ': 'r', 'ز': 'z', 'ژ': 'zh',
+    'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'z', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f',
+    'ق': 'q', 'ک': 'k', 'ك': 'k', 'گ': 'g', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ں': 'n', 'و': 'o',
+    'ہ': 'h', 'ه': 'h', 'ھ': 'h', 'ۃ': 'h', 'ة': 'h', 'ء': '', 'ی': 'i', 'ي': 'i', 'ئ': 'i',
+    'ے': 'e', 'ۓ': 'e', 'ؤ': 'o', 'أ': 'a', 'إ': 'i',
+  };
+
+  /// Urdu script to rough Roman letters (ماسک → mask, بریانی → bryani), so a
+  /// product named in English can still be found when the speech recogniser
+  /// writes Urdu. Close spellings are then caught by [wordMatches].
+  static String romanizeUrdu(String s) {
+    final b = StringBuffer();
+    for (final ch in s.split('')) {
+      b.write(_urduToRoman[ch] ?? (_urduLetters.hasMatch(ch) ? '' : ch));
+    }
+    return b.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
   static String singular(String t) {
     if (t.length > 4 && t.endsWith('ies')) return '${t.substring(0, t.length - 3)}y';
     if (t.length > 4 &&

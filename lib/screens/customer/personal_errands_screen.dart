@@ -51,6 +51,9 @@ class _PersonalErrandsScreenState extends State<PersonalErrandsScreen> {
 
   bool _urgent = false;
 
+  /// Medicine errands: the customer must accept responsibility for the order.
+  bool _medicineDeclaration = false;
+
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _budgetCtrl = TextEditingController();
@@ -336,6 +339,9 @@ class _PersonalErrandsScreenState extends State<PersonalErrandsScreen> {
         }
         final budget = double.tryParse(_budgetCtrl.text.trim().isEmpty ? '0' : _budgetCtrl.text.trim());
         if (budget == null || budget < 0) return 'Enter a valid shopping budget (or leave it empty).';
+        if (_service.isPharmacy && !_medicineDeclaration) {
+          return 'Please tick the medicine responsibility declaration.';
+        }
         return null;
       case _stepSchedule:
         if (_isScheduled && _scheduledDateTime.isBefore(DateTime.now())) {
@@ -401,9 +407,14 @@ class _PersonalErrandsScreenState extends State<PersonalErrandsScreen> {
         category: _category,
         itemDetails: itemsText.isEmpty ? null : itemsText,
         photos: List.of(_photos),
-        specialInstructions: _urgent
-            ? 'Priority: URGENT, please start right away.\n${_instructionsCtrl.text}'.trim()
-            : _instructionsCtrl.text,
+        specialInstructions: [
+          if (_urgent) 'Priority: URGENT, please start right away.',
+          if (_service.isPharmacy && _photos.isNotEmpty)
+            'Prescription photo attached: show it to the pharmacist.',
+          if (_service.isPharmacy)
+            'Customer declared they are ordering these medicines on their own responsibility.',
+          _instructionsCtrl.text.trim(),
+        ].where((s) => s.isNotEmpty).join('\n'),
         pickup: _pickup!,
         stop: _hasExtraStop ? _stop : null,
         dropoff: _dropoff!,
@@ -447,7 +458,7 @@ class _PersonalErrandsScreenState extends State<PersonalErrandsScreen> {
   void _err(String msg) {
     Get.snackbar(
       'Check Details'.tr,
-      msg,
+      msg.trd,
       backgroundColor: Colors.red.shade600,
       colorText: Colors.white,
       snackPosition: SnackPosition.TOP,
@@ -979,10 +990,17 @@ class _PersonalErrandsScreenState extends State<PersonalErrandsScreen> {
         ])),
         const SizedBox(height: 18),
         Row(children: [
-          _sectionTitle('Reference photos'),
+          _sectionTitle(_service.isPharmacy ? 'Prescription photo' : 'Reference photos'),
           const SizedBox(width: 6),
           Text('(optional)'.tr, style: TextStyle(color: _sub, fontSize: 12)),
         ]),
+        if (_service.isPharmacy) ...[
+          const SizedBox(height: 4),
+          Text(
+            'If you have a prescription, add a photo of it. The rider will show it at the pharmacy.'.tr,
+            style: TextStyle(fontSize: 12, color: _sub, height: 1.35),
+          ),
+        ],
         const SizedBox(height: 10),
         SizedBox(
           height: 82,
@@ -1001,6 +1019,27 @@ class _PersonalErrandsScreenState extends State<PersonalErrandsScreen> {
           'Tap a picture to replace it.',
           style: TextStyle(fontSize: 11, color: _sub),
         ),
+        if (_service.isPharmacy) ...[
+          const SizedBox(height: 14),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: _medicineDeclaration ? kErrandGreen.withValues(alpha: 0.4) : Colors.orange.shade400,
+                width: _medicineDeclaration ? 1 : 1.5,
+              ),
+            ),
+            child: CheckboxListTile(
+              value: _medicineDeclaration,
+              onChanged: (v) => setState(() => _medicineDeclaration = v ?? false),
+              activeColor: kErrandGreen,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text('I am ordering this medicine on my own responsibility.'.tr,
+                  style: TextStyle(color: _text, fontWeight: FontWeight.w600, fontSize: 14)),
+              subtitle: Text('Required to send this request.'.tr, style: TextStyle(color: _sub, fontSize: 12)),
+            ),
+          ),
+        ],
       ],
     );
   }

@@ -211,7 +211,10 @@ class RiderErrandRequestCard extends StatelessWidget {
             ],
             if (imagePaths.isNotEmpty) ...[
               const SizedBox(height: 10),
-              _ErrandReferenceThumbs(paths: imagePaths),
+              _ErrandReferenceThumbs(
+                paths: imagePaths,
+                isPrescription: ErrandStatuses.isPharmacy(errand.category),
+              ),
             ],
             if ((errand.itemPhotoUrl ?? '').isNotEmpty) ...[
               const SizedBox(height: 10),
@@ -380,6 +383,10 @@ class RiderActiveErrandSheet extends StatelessWidget {
           const SizedBox(height: 8),
           ErrandTailorInfoCard(errand: errand),
         ],
+        if (ErrandStatuses.isPharmacy(errand.category)) ...[
+          const SizedBox(height: 8),
+          _PrescriptionPhotos(errandId: errand.id),
+        ],
         if (errand.purchasingBudget > 0) ...[
           const SizedBox(height: 8),
           Container(
@@ -457,6 +464,95 @@ class RiderActiveErrandSheet extends StatelessWidget {
   }
 }
 
+/// Medicine errand, accepted: the customer's prescription photos, so the
+/// rider can show them at the pharmacy. Tap a photo to open it full size.
+class _PrescriptionPhotos extends StatefulWidget {
+  final dynamic errandId;
+  const _PrescriptionPhotos({required this.errandId});
+
+  @override
+  State<_PrescriptionPhotos> createState() => _PrescriptionPhotosState();
+}
+
+class _PrescriptionPhotosState extends State<_PrescriptionPhotos> {
+  late final Future<List<ErrandImage>> _images = ErrandWorkflowService.images(widget.errandId);
+
+  void _open(String url) {
+    Get.dialog(Dialog(
+      insetPadding: const EdgeInsets.all(12),
+      child: Stack(children: [
+        InteractiveViewer(
+          maxScale: 5,
+          child: AppNetworkImage(imageUrl: url, fit: BoxFit.contain),
+        ),
+        PositionedDirectional(
+          top: 4,
+          end: 4,
+          child: IconButton.filled(
+            onPressed: () => Get.back(),
+            style: IconButton.styleFrom(backgroundColor: Colors.black54),
+            icon: const Icon(Icons.close_rounded, color: Colors.white),
+          ),
+        ),
+      ]),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.primarySurface,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: FutureBuilder<List<ErrandImage>>(
+        future: _images,
+        builder: (context, snap) {
+          final photos = (snap.data ?? const <ErrandImage>[])
+              .where((i) => i.kind == 'reference' && (i.url ?? '').isNotEmpty)
+              .toList();
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.medication_rounded, size: 16, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  photos.isEmpty
+                      ? (snap.connectionState == ConnectionState.done
+                          ? 'Medicine errand: no prescription photo. The customer accepted responsibility.'.tr
+                          : 'Loading prescription…'.tr)
+                      : 'Prescription: show it at the pharmacy'.tr,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
+                ),
+              ),
+            ]),
+            if (photos.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 72,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: photos.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => _open(photos[i].url!),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: AppNetworkImage(imageUrl: photos[i].url!, width: 72, height: 72, fit: BoxFit.cover),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ]);
+        },
+      ),
+    );
+  }
+}
+
 class _ErrandOfferCountdown extends StatefulWidget {
   final DateTime deadline;
   const _ErrandOfferCountdown({required this.deadline});
@@ -503,10 +599,30 @@ class _ErrandOfferCountdownState extends State<_ErrandOfferCountdown> {
 
 class _ErrandReferenceThumbs extends StatelessWidget {
   final List<String> paths;
-  const _ErrandReferenceThumbs({required this.paths});
+
+  /// Medicine errand: the pictures are the customer's prescription.
+  final bool isPrescription;
+  const _ErrandReferenceThumbs({required this.paths, this.isPrescription = false});
 
   @override
   Widget build(BuildContext context) {
+    final thumbs = _thumbs();
+    if (!isPrescription) return thumbs;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Icon(Icons.medication_rounded, size: 16, color: AppColors.primary),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text('Prescription: show it at the pharmacy'.tr,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary)),
+        ),
+      ]),
+      const SizedBox(height: 6),
+      thumbs,
+    ]);
+  }
+
+  Widget _thumbs() {
     return FutureBuilder<List<String?>>(
       future: Future.wait(paths.take(6).map(ErrandWorkflowService.signedUrl)),
       builder: (context, snap) {

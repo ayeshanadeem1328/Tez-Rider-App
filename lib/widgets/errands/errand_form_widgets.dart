@@ -25,6 +25,7 @@ class ErrandServiceStyle {
     // Home-page family: greens alternating with peach / coral.
     'market_shopping': ErrandServiceStyle(Color(0xFF2E9E66), 'Market Shopping', 'Market Shopping', 'Bazaar items from your list'),
     'personal_shopping': ErrandServiceStyle(Color(0xFFE5876F), 'Personal Shopping', 'Shopping', 'Rider buys products for you'),
+    'pharmacy': ErrandServiceStyle(Color(0xFF3E8E7E), 'Medicine', 'Medicine', 'Rider buys your medicines'),
     'store_pickup': ErrandServiceStyle(Color(0xFFF2994A), 'Store Pickup', 'Store Pickup', 'Collect a ready item from a shop'),
     'tailor': ErrandServiceStyle(Color(0xFF1E7A4C), 'Tailor Service', 'Tailor Service', 'Stitching, alteration, collect'),
     'documents': ErrandServiceStyle(Color(0xFF3E8E7E), 'Document Delivery', 'Document', 'Papers sent safely'),

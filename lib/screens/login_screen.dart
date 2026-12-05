@@ -536,7 +536,7 @@ class _LoginScreenState extends State<LoginScreen>
             height: size.height * 0.42,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [const Color(0xFF0F351B), role.color],
+                colors: [AppColors.roleHeaderStart(role.color), role.color],
                 begin: AlignmentDirectional.topStart,
                 end: AlignmentDirectional.bottomEnd,
               ),
@@ -716,7 +716,7 @@ class _LoginScreenState extends State<LoginScreen>
                               ),
                               const SizedBox(height: 4),
                               AuthPillButton(
-                                label: 'Sign in as ${role.label}',
+                                label: 'Sign in as @role'.trParams({'role': role.label.tr}),
                                 color: role.color,
                                 loading: _loading,
                                 onPressed: _login,

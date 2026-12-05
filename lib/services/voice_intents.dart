@@ -158,6 +158,38 @@ class VoiceIntentParser {
     'دکھاؤ', 'دکھائیں', 'دکھا دو', 'دکھاو', 'کھولو', 'کھولیں', 'کھول دو', 'لے چلو', 'لے جاؤ', 'جاؤ', 'چلو', 'zeige', 'zeig', 'zeig mir', 'zeige mir', 'öffne', 'öffnen', 'gehe zu', 'geh zu', 'anzeigen',
   ];
 
+  /// Words that ask for a particular personal errand (opens that service).
+  static const errandServiceWords = <String, List<String>>{
+    'documents': [
+      'document', 'documents', 'kagaz', 'kaghaz', 'kaghzat', 'kagzat', 'papers', 'file deliver',
+      'دستاویز', 'دستاویزات', 'کاغذات', 'کاغذ', 'dokumente', 'dokument',
+    ],
+    'parcel': [
+      'gift', 'gifts', 'tohfa', 'tohfe', 'send parcel', 'send a parcel', 'parcel bhejna', 'parcel bhejo',
+      'courier', 'تحفہ', 'تحفے', 'گفٹ', 'geschenk', 'paket senden',
+    ],
+    'tailor': ['tailor', 'darzi', 'silai', 'stitching', 'سلائی', 'درزی', 'ٹیلر', 'schneider'],
+    'pick_drop': ['pick and drop', 'pick drop', 'پک اینڈ ڈراپ'],
+    'market_shopping': ['bazaar', 'bazar', 'sabzi mandi', 'market shopping', 'بازار'],
+    'store_pickup': ['store pickup', 'shop pickup', 'outlet pickup'],
+  };
+
+  static String? errandService(String text) {
+    final t = norm(text);
+    for (final e in errandServiceWords.entries) {
+      if (has(t, e.value)) return e.key;
+    }
+    return null;
+  }
+
+  /// Urdu command words removed before an Urdu product name is romanised
+  /// ("ماسک آرڈر کرو" → "ماسک" → "mask").
+  static const _urduFillers = [
+    'آرڈر', 'آڈر', 'کرو', 'کریں', 'کر', 'کردو', 'دو', 'دیں', 'دے', 'منگواؤ', 'منگوا', 'منگوانا',
+    'منگوائیں', 'منگوا دو', 'چاہیے', 'چاہئے', 'میرے', 'لیے', 'لئے', 'مجھے', 'ہے', 'ہیں', 'کرنا',
+    'بھی', 'ایک', 'پلیز', 'مہربانی', 'برائے', 'لا', 'لاؤ', 'خریدو', 'خرید',
+  ];
+
   static const _categoryAliases = <String, List<String>>{
     'food': ['essen', 'کھانے', 'khana', 'khaana', 'meals', 'restaurant', 'restaurants', 'کھانا'],
     'pharmacy': ['دوا', 'دوائیں', 'apotheke', 'medikamente', 'medizin', 'medicine', 'medicines', 'dawai', 'dawa', 'davai', 'medical', 'دوائی'],
@@ -235,6 +267,10 @@ class VoiceIntentParser {
     if (has(t, _cartWords) && !has(t, ['add', 'daal', 'daalo', 'dalo', 'remove', 'hatao', 'nikalo'])) {
       return const VoiceIntent(VoiceIntentType.cart);
     }
+    // A named errand ("documents bhejne hain", "gift bhejna hai", "darzi")
+    // opens that service; "personal errands" alone opens the list.
+    final service = errandService(t);
+    if (service != null) return VoiceIntent(VoiceIntentType.personalServices, topic: service);
     if (has(t, _personal)) return const VoiceIntent(VoiceIntentType.personalServices);
     if (has(t, _savedStores)) return const VoiceIntent(VoiceIntentType.savedStores);
     if (has(t, _addresses)) return const VoiceIntent(VoiceIntentType.addresses);
@@ -266,10 +302,20 @@ class VoiceIntentParser {
 
     final productWords = ProductMatcher.tokens(t);
     if (productWords.isNotEmpty) {
+      var query = (category != null ? rest : productWords).join(' ');
+      // Urdu speech: drop the command words, then spell the product in
+      // Roman letters so English product names still match.
+      if (ProductMatcher.hasUrduScript(query)) {
+        query = ProductMatcher.romanizeUrdu(remove(query, _urduFillers));
+        if (query.isEmpty && category != null) {
+          return VoiceIntent(VoiceIntentType.openCategory, category: category);
+        }
+      }
+      if (query.isEmpty) return const VoiceIntent(VoiceIntentType.none);
       return VoiceIntent(
         VoiceIntentType.productSearch,
         category: category,
-        query: (category != null ? rest : productWords).join(' '),
+        query: query,
       );
     }
     return const VoiceIntent(VoiceIntentType.none);

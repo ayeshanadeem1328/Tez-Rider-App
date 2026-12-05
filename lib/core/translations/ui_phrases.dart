@@ -3,6 +3,21 @@
 library;
 
 const Map<String, String> urUiPhrases = {
+  // Medicines: declaration always required, photo optional; pharmacy errands
+  'Please tick the medicine responsibility declaration. A prescription photo is optional.': 'براہ کرم دوا کی ذمہ داری کے اقرار پر ٹک کریں۔ نسخے کی تصویر اختیاری ہے۔',
+  'Declaration Required': 'اقرار ضروری ہے',
+  'Prescription photo (optional)': 'نسخے کی تصویر (اختیاری)',
+  'If you have a prescription, attach a clear photo. The pharmacy reviews your order and accepts or rejects it.': 'اگر آپ کے پاس نسخہ ہے تو اس کی واضح تصویر لگائیں۔ فارمیسی آپ کا آرڈر دیکھ کر قبول یا مسترد کرتی ہے۔',
+  'No photo: the pharmacy will review your order with your declaration.': 'تصویر نہیں: فارمیسی آپ کے اقرار کے ساتھ آرڈر دیکھے گی۔',
+  'Required to place your order.': 'آرڈر کرنے کے لیے ضروری ہے۔',
+  'Please tick the medicine responsibility declaration.': 'براہ کرم دوا کی ذمہ داری کے اقرار پر ٹک کریں۔',
+  'Prescription photo': 'نسخے کی تصویر',
+  'If you have a prescription, add a photo of it. The rider will show it at the pharmacy.': 'اگر آپ کے پاس نسخہ ہے تو اس کی تصویر لگائیں۔ رائیڈر اسے فارمیسی پر دکھائے گا۔',
+  'Required to send this request.': 'درخواست بھیجنے کے لیے ضروری ہے۔',
+  'Prescription: show it at the pharmacy': 'نسخہ: فارمیسی پر دکھائیں',
+  'Medicine errand: no prescription photo. The customer accepted responsibility.': 'دوا کا کام: نسخے کی تصویر نہیں۔ گاہک نے ذمہ داری قبول کی ہے۔',
+  'Loading prescription…': 'نسخہ لوڈ ہو رہا ہے…',
+  'Medicine from Pharmacy': 'فارمیسی سے دوا',
   // Prescription: photo OR declaration
   'Prescription or declaration required': 'نسخہ یا اقرار ضروری ہے',
   'Attach a photo of your prescription, or tick the responsibility declaration.': 'اپنے نسخے کی تصویر لگائیں، یا ذمہ داری کے اقرار پر ٹک کریں۔',
@@ -29,6 +44,7 @@ const Map<String, String> urUiPhrases = {
   'Could not open the gallery': 'گیلری نہیں کھل سکی',
   'Allow photo access for Tez Rider in your phone settings and try again.': 'فون کی سیٹنگز میں Tez Rider کو تصاویر کی اجازت دیں اور دوبارہ کوشش کریں۔',
   'Register as @role': 'بطور @role رجسٹر کریں',
+  'Sign in as @role': 'بطور @role سائن ان کریں',
   // Cash on delivery: change for a bigger note
   'Please enter a valid cash amount': 'براہ کرم درست رقم درج کریں',
   'The cash amount must be at least the order total (Rs @total)': 'رقم کم از کم آرڈر کی کل رقم (Rs @total) جتنی ہونی چاہیے',
@@ -998,6 +1014,21 @@ const Map<String, String> urUiPhrases = {
 };
 
 const Map<String, String> deUiPhrases = {
+  // Medicines: declaration always required, photo optional; pharmacy errands
+  'Please tick the medicine responsibility declaration. A prescription photo is optional.': 'Bitte bestätige die Verantwortungserklärung für Medikamente. Ein Rezeptfoto ist optional.',
+  'Declaration Required': 'Erklärung erforderlich',
+  'Prescription photo (optional)': 'Rezeptfoto (optional)',
+  'If you have a prescription, attach a clear photo. The pharmacy reviews your order and accepts or rejects it.': 'Wenn du ein Rezept hast, füge ein deutliches Foto hinzu. Die Apotheke prüft deine Bestellung und nimmt sie an oder lehnt sie ab.',
+  'No photo: the pharmacy will review your order with your declaration.': 'Kein Foto: Die Apotheke prüft deine Bestellung mit deiner Erklärung.',
+  'Required to place your order.': 'Für die Bestellung erforderlich.',
+  'Please tick the medicine responsibility declaration.': 'Bitte bestätige die Verantwortungserklärung für Medikamente.',
+  'Prescription photo': 'Rezeptfoto',
+  'If you have a prescription, add a photo of it. The rider will show it at the pharmacy.': 'Wenn du ein Rezept hast, füge ein Foto hinzu. Der Fahrer zeigt es in der Apotheke.',
+  'Required to send this request.': 'Zum Senden der Anfrage erforderlich.',
+  'Prescription: show it at the pharmacy': 'Rezept: in der Apotheke vorzeigen',
+  'Medicine errand: no prescription photo. The customer accepted responsibility.': 'Medikamentenauftrag: kein Rezeptfoto. Der Kunde hat die Verantwortung übernommen.',
+  'Loading prescription…': 'Rezept wird geladen…',
+  'Medicine from Pharmacy': 'Medikamente aus der Apotheke',
   // Prescription: photo OR declaration
   'Prescription or declaration required': 'Rezept oder Erklärung erforderlich',
   'Attach a photo of your prescription, or tick the responsibility declaration.': 'Füge ein Foto deines Rezepts hinzu oder bestätige die Verantwortungserklärung.',
@@ -1024,6 +1055,7 @@ const Map<String, String> deUiPhrases = {
   'Could not open the gallery': 'Galerie konnte nicht geöffnet werden',
   'Allow photo access for Tez Rider in your phone settings and try again.': 'Erlaube Tez Rider in den Telefoneinstellungen den Fotozugriff und versuche es erneut.',
   'Register as @role': 'Als @role registrieren',
+  'Sign in as @role': 'Als @role anmelden',
   // Cash on delivery: change for a bigger note
   'Please enter a valid cash amount': 'Bitte gib einen gültigen Betrag ein',
   'The cash amount must be at least the order total (Rs @total)': 'Der Betrag muss mindestens der Bestellsumme (Rs @total) entsprechen',
