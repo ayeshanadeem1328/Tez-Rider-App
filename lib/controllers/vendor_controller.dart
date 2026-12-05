@@ -1,0 +1,578 @@
+import 'package:flutter/foundation.dart';
+import 'dart:async';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:get/get.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/order_status.dart';
+import '../services/order_workflow_service.dart';
+import '../services/user_lookup.dart';
+import 'tailoring_controller.dart';
+
+class VendorController extends GetxController {
+  final _supabase = Supabase.instance.client;
+
+  RxList<Map<String, dynamic>> activeOrders = <Map<String, dynamic>>[].obs;
+  RxList<Map<String, dynamic>> orderHistory = <Map<String, dynamic>>[].obs;
+  RxList<Map<String, dynamic>> tailoringJobs = <Map<String, dynamic>>[].obs;
+  RxBool isLoadingOrders = true.obs;
+  Rx<dynamic> currentVendorId = Rx<dynamic>(null);
+
+  RxBool isPharmacy = false.obs;
+  RxBool isTailor = false.obs;
+
+  RxString totalEarnings = 'PKR 0'.obs;
+  RxString averageRating = '—'.obs;
+
+  bool _ordersInitialized = false;
+
+  final RxSet<String> busyOrders = <String>{}.obs;
+
+  StreamSubscription? _vendorOrdersSub;
+  StreamSubscription? _ordersSub;
+  Timer? _refreshDebounce;
+
+  @override
+  void onInit() {
+    super.onInit();
+    listenToOrders();
+    listenToTailoringJobs();
+    loadStats();
+  }
+
+  @override
+  void onClose() {
+    _vendorOrdersSub?.cancel();
+    _ordersSub?.cancel();
+    _refreshDebounce?.cancel();
+    super.onClose();
+  }
+
+  void _scheduleRefresh(dynamic vendorId) {
+    _refreshDebounce?.cancel();
+    _refreshDebounce = Timer(const Duration(milliseconds: 500), () => _refreshEnrichedOrders(vendorId));
+  }
+
+  Future<void> loadStats() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) {
+      totalEarnings.value = 'PKR 0';
+      averageRating.value = '—';
+      return;
+    }
+
+    final userRecord = await UserLookup.byEmail(user.email!, columns: 'id');
+    if (userRecord == null) {
+      totalEarnings.value = 'PKR 0';
+      averageRating.value = '—';
+      return;
+    }
+    final vendorId = userRecord['id'];
+
+    try {
+      List rows;
+      try {
+        rows = await _supabase
+            .from('vendor_orders')
+            .select('sub_total, status, orders!vendor_orders_order_id_fkey(order_status)')
+            .eq('vendor_id', vendorId) as List;
+      } catch (_) {
+        rows = await _supabase
+            .from('vendor_orders')
+            .select('sub_total, status')
+            .eq('vendor_id', vendorId)
+            .eq('status', 'delivered') as List;
+      }
+
+      double total = 0;
+      for (final o in rows) {
+        final map = Map<String, dynamic>.from(o as Map);
+        if (resolveEffectiveStatus(map) != 'delivered') continue;
+        final st = map['sub_total'];
+        total += st is num ? st.toDouble() : double.tryParse(st?.toString() ?? '0') ?? 0.0;
+      }
+      totalEarnings.value =
+          total > 0 ? 'PKR ${total.toStringAsFixed(0)}' : 'PKR 0';
+    } catch (_) {
+      totalEarnings.value = 'PKR 0';
+    }
+
+    try {
+      final List<dynamic> combined = [];
+      final isUuid = RegExp(
+        r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+      ).hasMatch(user.id);
+      if (isUuid) {
+        try {
+          final rows = await _supabase
+              .from('reviews')
+              .select('rating')
+              .eq('reviewee_id', user.id) as List;
+          combined.addAll(rows);
+        } catch (_) {}
+      }
+      if (combined.isEmpty) {
+        try {
+          final voRows = await _supabase
+              .from('vendor_orders')
+              .select('order_id')
+              .eq('vendor_id', vendorId)
+              .limit(200) as List;
+          final oids = voRows.map((v) => v['order_id']).where((id) => id != null).toSet().toList();
+          if (oids.isNotEmpty) {
+            final rows = await _supabase
+                .from('reviews')
+                .select('rating')
+                .inFilter('order_id', oids) as List;
+            combined.addAll(rows);
+          }
+        } catch (_) {}
+      }
+
+      if (combined.isNotEmpty) {
+        double sum = 0;
+        for (final r in combined) {
+          sum += (r['rating'] as num?)?.toDouble() ?? 0.0;
+        }
+        averageRating.value = '${(sum / combined.length).toStringAsFixed(1)} ★';
+      } else {
+        averageRating.value = 'No Data';
+      }
+    } catch (_) {
+      averageRating.value = 'No Data';
+    }
+  }
+
+  void listenToOrders() {
+    final user = _supabase.auth.currentUser;
+    if (user == null) {
+      activeOrders.value = <Map<String, dynamic>>[];
+      isLoadingOrders.value = false;
+      return;
+    }
+
+    UserLookup.byEmail(user.email!, columns: 'id').then((userRecord) {
+      if (userRecord == null) {
+        activeOrders.value = <Map<String, dynamic>>[];
+        isLoadingOrders.value = false;
+        return;
+      }
+      final vendorId = userRecord['id'];
+      currentVendorId.value = vendorId;
+      detectStoreKinds();
+      _vendorOrdersSub?.cancel();
+      _vendorOrdersSub = _supabase
+          .from('vendor_orders')
+          .stream(primaryKey: ['id'])
+          .eq('vendor_id', vendorId)
+          .listen((_) => _scheduleRefresh(vendorId), onError: (_) {});
+      _ordersSub?.cancel();
+      _ordersSub = _supabase
+          .from('orders')
+          .stream(primaryKey: ['id'])
+          .listen((_) => _scheduleRefresh(vendorId), onError: (_) {});
+      _refreshEnrichedOrders(vendorId);
+    });
+  }
+
+  static String resolveEffectiveStatus(Map<String, dynamic> o) {
+    final vRaw = (o['status'] ?? 'pending').toString().toLowerCase().trim();
+    final master = o['orders'] is Map ? OrderStatus.normalize(o['orders']['order_status']) : '';
+
+    if (vRaw == 'prescription_rejected') return 'prescription_rejected';
+    if (vRaw == 'cancelled' || vRaw == 'rejected') {
+      return master == OrderStatus.rejected ? OrderStatus.rejected : OrderStatus.cancelled;
+    }
+    if (master == OrderStatus.delivered || vRaw == 'delivered' || vRaw == 'completed') {
+      return OrderStatus.delivered;
+    }
+    if (master == OrderStatus.cancelled || master == OrderStatus.rejected) return master;
+    if (master == 'refunded' || master == 'failed' || master == 'payment_failed') {
+      return OrderStatus.cancelled;
+    }
+    const riderStages = {
+      OrderStatus.readyForPickup,
+      OrderStatus.waitingForRider,
+      OrderStatus.riderAssigned,
+      OrderStatus.riderAtVendor,
+      OrderStatus.pickedUp,
+      OrderStatus.onTheWay,
+      OrderStatus.deliveryException,
+    };
+    if (riderStages.contains(master)) return master;
+
+    switch (vRaw) {
+      case '':
+      case 'placed':
+        return OrderStatus.pending;
+      case 'pending_prescription':
+        // Waits for the pharmacy's prescription review before it can be accepted.
+        return 'pending_prescription';
+      case 'confirmed':
+        return OrderStatus.accepted;
+      case 'ready_for_pickup':
+        return 'ready';
+      case 'on_the_way':
+      case 'picked_up':
+        return OrderStatus.onTheWay;
+      default:
+        return vRaw;
+    }
+  }
+
+  static bool canTransitionVendorOrder(String currentStatus, String nextStatus) {
+    final cur = currentStatus.toLowerCase().trim();
+    final nxt = nextStatus.toLowerCase().trim();
+    if (cur == nxt) return true;
+    switch (cur) {
+      case 'pending':
+      case 'placed':
+        return nxt == 'accepted' || nxt == 'cancelled' || nxt == 'rejected';
+      case 'accepted':
+        return nxt == 'preparing' || nxt == 'ready' || nxt == 'cancelled' || nxt == 'rejected';
+      case 'preparing':
+        return nxt == 'ready' || nxt == 'cancelled' || nxt == 'rejected';
+      default:
+        return false;
+    }
+  }
+
+  Future<void> _refreshEnrichedOrders(dynamic vendorId) async {
+    try {
+      Future<List<dynamic>> fetch(String orderCols, String itemCols) => _supabase
+          .from('vendor_orders')
+          .select(
+              '*, orders!vendor_orders_order_id_fkey($orderCols, users!orders_user_id_fkey(name, phone)), '
+              'order_items($itemCols)')
+          .eq('vendor_id', vendorId)
+          .order('created_at', ascending: false);
+
+      const baseOrderCols =
+          'id, order_status, user_id, rider_id, delivery_address, delivery_lat, delivery_lng, delivery_speed, customer_declaration_accepted';
+      const workflowOrderCols =
+          '$baseOrderCols, rejection_reason, accepted_at, ready_at, rider_assigned_at, rider_arrived_at, picked_up_at, delivered_at';
+
+      List<dynamic> data;
+      try {
+        data = await fetch(workflowOrderCols,
+            'quantity, price_at_time, selected_addons, addons_total, selected_size, selected_color, products(name)');
+      } catch (_) {
+       try {
+        data = await fetch(workflowOrderCols,
+            'quantity, price_at_time, selected_addons, addons_total, products(name)');
+       } catch (_) {
+        try {
+          data = await fetch(baseOrderCols,
+              'quantity, price_at_time, selected_addons, addons_total, products(name)');
+        } catch (_) {
+          data = await fetch(baseOrderCols, 'quantity, price_at_time, products(name)');
+        }
+       }
+      }
+
+      final rawList = List<Map<String, dynamic>>.from(data);
+
+      final riderIds = rawList
+          .map((o) => o['orders'] is Map ? o['orders']['rider_id'] : null)
+          .where((id) => id != null)
+          .toSet()
+          .toList();
+      final riders = <String, Map<String, dynamic>>{};
+      if (riderIds.isNotEmpty) {
+        try {
+          final rows = await _supabase
+              .from('users')
+              .select('id, name, phone')
+              .inFilter('id', riderIds) as List;
+          for (final r in rows) {
+            riders[r['id'].toString()] = Map<String, dynamic>.from(r as Map);
+          }
+        } catch (_) {}
+      }
+
+      final list = <Map<String, dynamic>>[];
+      for (final item in rawList) {
+        final copy = Map<String, dynamic>.from(item);
+        copy['vendor_part_status'] = copy['status'];
+        copy['status'] = resolveEffectiveStatus(copy);
+        final rid = copy['orders'] is Map ? copy['orders']['rider_id']?.toString() : null;
+        if (rid != null && riders[rid] != null) copy['rider'] = riders[rid];
+        list.add(copy);
+      }
+
+      bool finished(Map<String, dynamic> o) {
+        final st = o['status'];
+        return st == OrderStatus.delivered ||
+            st == OrderStatus.cancelled ||
+            st == OrderStatus.rejected ||
+            st == 'prescription_rejected';
+      }
+
+      final active = list.where((o) => !finished(o)).toList();
+      final history = list.where(finished).toList();
+
+      final nowUtc = DateTime.now().toUtc();
+      for (final o in active.toList()) {
+        // Prescription orders are exempt: their clock restarts at the
+        // pharmacy's review, so created_at would reject them on approval.
+        if (o['status'] == OrderStatus.pending &&
+            o['requires_prescription'] != true &&
+            o['created_at'] != null) {
+          final created = DateTime.tryParse(o['created_at'].toString())?.toUtc();
+          if (created != null && nowUtc.difference(created).inMinutes >= 30) {
+            final masterId = (o['orders'] is Map ? o['orders']['id'] : null) ?? o['order_id'];
+            if (masterId == null) continue;
+            final res = await OrderWorkflowService.vendorUpdate(
+              masterId,
+              'reject',
+              reason: 'The store did not respond within 30 minutes.',
+            );
+            if (res.success) {
+              active.removeWhere((x) => x['id'] == o['id']);
+              history.insert(0, {...o, 'status': OrderStatus.rejected});
+            }
+          }
+        }
+      }
+
+      _ordersInitialized = true;
+      activeOrders.value = active;
+      orderHistory.value = history;
+      isLoadingOrders.value = false;
+    } catch (e) {
+      debugPrint('Vendor orders fetch failed: $e');
+      if (!_ordersInitialized) {
+        _ordersInitialized = true;
+        activeOrders.value = <Map<String, dynamic>>[];
+      }
+      isLoadingOrders.value = false;
+    }
+  }
+
+  void listenToTailoringJobs() {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return;
+
+    UserLookup.byEmail(user.email!, columns: 'id').then((userRecord) {
+      if (userRecord != null) {
+        _supabase
+            .from('tailoring_requests')
+            .stream(primaryKey: ['id'])
+            .eq('vendor_id', userRecord['id'])
+            .listen((data) {
+          if (data.isNotEmpty) isTailor.value = true;
+          tailoringJobs.value = data
+              .where((o) =>
+                  o['status'] != 'completed' &&
+                  o['status'] != 'picked_up_from_tailor')
+              .toList();
+          tailoringJobs.sort((a, b) =>
+              (b['created_at'] ?? '').compareTo(a['created_at'] ?? ''));
+        });
+      }
+    });
+  }
+
+  Future<void> refreshOrders() async {
+    final id = currentVendorId.value;
+    if (id != null) await _refreshEnrichedOrders(id);
+  }
+
+  Future<void> detectStoreKinds() async {
+    final id = currentVendorId.value;
+    if (id == null) return;
+    bool pharm = isPharmacy.value;
+    bool tailor = isTailor.value;
+
+    bool hasPharm(String t) =>
+        t.contains('pharm') || t.contains('medic') || t.contains('chemist') || t.contains('drug');
+    bool hasTailor(String t) => t.contains('tailor') || t.contains('stitch');
+
+    try {
+      final rows = await _supabase.from('products').select('category').eq('vendor_id', id) as List;
+      for (final r in rows) {
+        final c = (r['category'] ?? '').toString().toLowerCase();
+        if (hasPharm(c)) pharm = true;
+        if (hasTailor(c)) tailor = true;
+      }
+    } catch (_) {}
+
+    try {
+      final v = await _supabase.from('vendors').select().eq('user_id', id).maybeSingle();
+      if (v != null) {
+        for (final e in v.entries) {
+          final k = e.key.toString().toLowerCase();
+          final val = (e.value ?? '').toString().toLowerCase();
+          final isTypeField = k == 'category' ||
+              k == 'store_type' ||
+              k == 'vendor_type' ||
+              k == 'business_type' ||
+              k == 'store_category' ||
+              k == 'type' ||
+              k == 'store_name';
+          if (isTypeField) {
+            if (hasPharm(val)) pharm = true;
+            if (hasTailor(val)) tailor = true;
+          }
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final u = await UserLookup.current(columns: '*');
+      if (u != null) {
+        for (final f in ['store_name', 'name', 'category', 'store_type', 'vendor_type']) {
+          final val = (u[f] ?? '').toString().toLowerCase();
+          if (hasPharm(val)) pharm = true;
+          if (hasTailor(val)) tailor = true;
+        }
+      }
+    } catch (_) {}
+
+    if (!tailor) {
+      try {
+        final savedCat = await const FlutterSecureStorage().read(
+          key: '${TailoringController.localVendorCategoryKeyPrefix}$id',
+        );
+        if (savedCat != null && hasTailor(savedCat.toLowerCase())) {
+          tailor = true;
+        }
+      } catch (_) {}
+    }
+
+    if (!tailor) {
+      try {
+        final r = await _supabase.from('tailoring_requests').select('id').eq('vendor_id', id).limit(1) as List;
+        if (r.isNotEmpty) tailor = true;
+      } catch (_) {}
+    }
+
+    isPharmacy.value = pharm;
+    isTailor.value = tailor;
+  }
+
+  dynamic _masterOrderId(Map<String, dynamic> vendorOrder) =>
+      (vendorOrder['orders'] is Map ? vendorOrder['orders']['id'] : null) ??
+      vendorOrder['order_id'];
+
+  Future<WorkflowResult> _runAction(
+    Map<String, dynamic> vendorOrder,
+    String action, {
+    String? reason,
+    double? lat,
+    double? lng,
+  }) async {
+    final masterId = _masterOrderId(vendorOrder);
+    if (masterId == null) {
+      return const WorkflowResult(false, 'Order id is missing.');
+    }
+    final key = vendorOrder['id'].toString();
+    busyOrders.add(key);
+    try {
+      final res = await OrderWorkflowService.vendorUpdate(
+        masterId,
+        action,
+        reason: reason,
+        lat: lat,
+        lng: lng,
+      );
+      await refreshOrders();
+      return res;
+    } finally {
+      busyOrders.remove(key);
+    }
+  }
+
+  Future<WorkflowResult> acceptOrder(Map<String, dynamic> vendorOrder) =>
+      _runAction(vendorOrder, 'accept');
+
+  Future<WorkflowResult> rejectOrder(Map<String, dynamic> vendorOrder, String reason) =>
+      _runAction(vendorOrder, 'reject', reason: reason);
+
+  Future<WorkflowResult> markPreparing(Map<String, dynamic> vendorOrder) =>
+      _runAction(vendorOrder, 'preparing');
+
+  Future<WorkflowResult> markReady(Map<String, dynamic> vendorOrder) async {
+    double? lat;
+    double? lng;
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm != LocationPermission.denied && perm != LocationPermission.deniedForever) {
+        final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high)
+            .timeout(const Duration(seconds: 10));
+        if (!pos.isMocked) {
+          lat = pos.latitude;
+          lng = pos.longitude;
+        }
+      }
+    } catch (_) {}
+    return _runAction(vendorOrder, 'ready', lat: lat, lng: lng);
+  }
+
+  Future<void> updateOrderStatus(dynamic orderId, String newStatus) async {
+    Map<String, dynamic>? match;
+    for (final o in activeOrders) {
+      if (o['id'] == orderId) {
+        match = o;
+        break;
+      }
+    }
+    if (match == null) {
+      Get.snackbar('Order not found'.tr, 'Pull to refresh and try again.'.tr,
+          snackPosition: SnackPosition.BOTTOM);
+      return;
+    }
+    final next = newStatus.toLowerCase().trim();
+    WorkflowResult res;
+    switch (next) {
+      case 'accepted':
+        res = await acceptOrder(match);
+        break;
+      case 'cancelled':
+      case 'rejected':
+        res = await rejectOrder(match, 'The store is unable to fulfil this order right now.');
+        break;
+      case 'preparing':
+        res = await markPreparing(match);
+        break;
+      case 'ready':
+      case 'ready_for_pickup':
+      case 'on_the_way':
+        res = await markReady(match);
+        break;
+      default:
+        res = const WorkflowResult(false,
+            'Delivery is completed by the rider after verifying the customer OTP.');
+    }
+    Get.snackbar(res.success ? 'Updated' : 'Not updated', res.message,
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
+  Future<String> acceptOrderAndAssignNearestRider(Map<String, dynamic> vendorOrder) async {
+    final res = await acceptOrder(vendorOrder);
+    return res.success
+        ? '${res.message} Start preparing and tap "Mark as Ready" when done.'
+        : res.message;
+  }
+
+  Future<String> markReadyAndAssignRider(Map<String, dynamic> vendorOrder) async {
+    final res = await markReady(vendorOrder);
+    return res.message;
+  }
+
+
+  Future<void> updateTailoringStatus(dynamic requestId, String newStatus) async {
+    try {
+      await _supabase
+          .from('tailoring_requests')
+          .update({'status': newStatus}).eq('id', requestId);
+      Get.snackbar('Success'.tr, 'Tailoring job marked as $newStatus',
+          snackPosition: SnackPosition.BOTTOM);
+    } catch (e) {
+      Get.snackbar('Error'.tr, 'Failed to update tailoring job: $e');
+    }
+  }
+}

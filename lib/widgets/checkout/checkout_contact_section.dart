@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../controllers/checkout_controller.dart';
+
+class CheckoutSectionTitle extends StatelessWidget {
+  final String text;
+  const CheckoutSectionTitle(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      );
+}
+
+class CheckoutContactSection extends StatelessWidget {
+  final CheckoutController ctrl;
+  final VoidCallback onPickOnMap;
+  final Color green;
+
+  const CheckoutContactSection({super.key, required this.ctrl, required this.onPickOnMap, required this.green});
+
+  InputDecoration _field(String hint, IconData icon, {Widget? suffix}) => InputDecoration(
+        hintText: hint,
+        prefixIcon: Icon(icon),
+        suffixIcon: suffix,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const CheckoutSectionTitle('Contact Details'),
+      TextField(controller: ctrl.nameCtrl, decoration: _field('Full name', Icons.person_outline)),
+      const SizedBox(height: 12),
+      TextField(
+        controller: ctrl.phoneCtrl,
+        keyboardType: TextInputType.phone,
+        decoration: _field('Phone number', Icons.phone_outlined),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: ctrl.emailCtrl,
+        keyboardType: TextInputType.emailAddress,
+        decoration: _field('Email address', Icons.email_outlined),
+      ),
+      const SizedBox(height: 25),
+      const CheckoutSectionTitle('Delivery Address'),
+      TextField(
+        controller: ctrl.addressCtrl,
+        readOnly: true,
+        decoration: _field(
+          'Select delivery location',
+          Icons.location_on,
+          suffix: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(icon: const Icon(Icons.my_location), onPressed: ctrl.useCurrentLocation),
+            IconButton(icon: const Icon(Icons.map), onPressed: onPickOnMap),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 25),
+      const CheckoutSectionTitle('Payment Method'),
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        decoration: BoxDecoration(
+          color: green.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: green, width: 1.5),
+        ),
+        child: Row(children: [
+          Icon(Icons.payments_outlined, color: green),
+          const SizedBox(width: 12),
+          Text('Cash on Delivery'.tr, style: TextStyle(fontWeight: FontWeight.bold)),
+        ]),
+      ),
+    ]);
+  }
+}

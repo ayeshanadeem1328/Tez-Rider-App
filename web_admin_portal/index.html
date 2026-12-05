@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tez Rider — Admin Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen">
+
+  <!-- AUTH CONTAINER (Login screen if not logged in) -->
+  <div id="authSection" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-900 via-slate-900 to-indigo-950">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full border border-slate-100">
+      <div class="flex items-center justify-center gap-3 mb-6">
+        <div class="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+          <i class="fa-solid fa-shield-halved text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Tez Rider</h1>
+          <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Admin Control Center</p>
+        </div>
+      </div>
+
+      <div id="loginAlert" class="hidden mb-4 p-3 rounded-xl text-sm font-medium"></div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Admin Email</label>
+          <div class="relative">
+            <i class="fa-solid fa-envelope absolute left-3 top-3.5 text-slate-400"></i>
+            <input type="email" id="loginEmail" required placeholder="admin@tezrider.com"
+                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Password</label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-3 top-3.5 text-slate-400"></i>
+            <input type="password" id="loginPassword" required placeholder="••••••••"
+                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn"
+                class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold rounded-xl transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2">
+          <span>Sign In to Admin Portal</span>
+          <i class="fa-solid fa-arrow-right text-sm"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div id="appSection" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- SIDEBAR -->
+    <aside class="w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0">
+      <div class="p-6 border-b border-slate-800 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md">
+          <i class="fa-solid fa-bolt text-xl"></i>
+        </div>
+        <div>
+          <h2 class="text-lg font-bold text-white leading-tight">Tez Rider</h2>
+          <span class="text-xs text-indigo-400 font-medium">Administration Portal</span>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-4 space-y-1">
+        <button onclick="switchTab('dashboard')" class="tab-btn active w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition" data-tab="dashboard">
+          <i class="fa-solid fa-chart-pie w-5"></i>
+          <span>Dashboard Overview</span>
+        </button>
+        <button onclick="switchTab('approvals')" class="tab-btn w-full flex items-center justify-between px-4 py-3 rounded-xl font-medium text-sm transition" data-tab="approvals">
+          <div class="flex items-center gap-3">
+            <i class="fa-solid fa-clipboard-check w-5"></i>
+            <span>Rider &amp; Vendor Approvals</span>
+          </div>
+          <span id="pendingBadge" class="hidden px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-white">0</span>
+        </button>
+        <button onclick="switchTab('vendors')" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition" data-tab="vendors">
+          <i class="fa-solid fa-store w-5"></i>
+          <span>Vendors</span>
+        </button>
+        <button onclick="switchTab('riders')" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition" data-tab="riders">
+          <i class="fa-solid fa-motorcycle w-5"></i>
+          <span>Riders & CNIC</span>
+        </button>
+        <button onclick="switchTab('customers')" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition" data-tab="customers">
+          <i class="fa-solid fa-users w-5"></i>
+          <span>Customers</span>
+        </button>
+        <button onclick="switchTab('orders')" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition" data-tab="orders">
+          <i class="fa-solid fa-bag-shopping w-5"></i>
+          <span>Orders & Proof</span>
+        </button>
+        <button onclick="switchTab('finance')" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition" data-tab="finance">
+          <i class="fa-solid fa-scale-balanced w-5"></i>
+          <span>Finance</span>
+        </button>
+        <button onclick="switchTab('audit')" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition" data-tab="audit">
+          <i class="fa-solid fa-clock-rotate-left w-5"></i>
+          <span>Audit Logs</span>
+        </button>
+      </nav>
+
+      <!-- USER FOOTER -->
+      <div class="p-4 border-t border-slate-800">
+        <div class="flex items-center justify-between">
+          <div class="truncate">
+            <p id="adminUserEmail" class="text-xs font-semibold text-white truncate">admin@tezrider.com</p>
+            <span class="inline-block px-1.5 py-0.5 rounded text-[10px] bg-indigo-500/20 text-indigo-300 font-medium">Super Admin</span>
+          </div>
+          <button onclick="logoutAdmin()" title="Logout" class="p-2 text-slate-400 hover:text-rose-400 transition">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 flex flex-col overflow-y-auto">
+      <!-- HEADER -->
+      <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+        <div class="flex items-center gap-3">
+          <h1 id="pageTitle" class="text-xl font-bold text-slate-900">Dashboard Overview</h1>
+          <span id="liveStatusPill" class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Real-time Live
+          </span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="refreshData()" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Refresh">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+          <div class="text-right">
+            <p id="currentTime" class="text-xs font-medium text-slate-500"></p>
+          </div>
+        </div>
+      </header>
+
+      <!-- TAB CONTENTS -->
+      <div class="p-6 space-y-6 flex-1">
+
+        <!-- 1. DASHBOARD OVERVIEW -->
+        <div id="tab-dashboard" class="tab-content space-y-6">
+          <!-- Metrics Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Gross Order Value</span>
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                  <i class="fa-solid fa-wallet"></i>
+                </div>
+              </div>
+              <p id="statRevenue" class="text-2xl font-bold text-slate-900 mt-2">Rs. 0</p>
+              <p class="text-xs text-slate-500 mt-1">Platform gross transaction volume</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Orders</span>
+                <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                  <i class="fa-solid fa-bag-shopping"></i>
+                </div>
+              </div>
+              <p id="statOrders" class="text-2xl font-bold text-slate-900 mt-2">0</p>
+              <p id="statDeliveredSub" class="text-xs text-emerald-600 mt-1 font-medium">0 Delivered</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Active Fleet</span>
+                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
+                  <i class="fa-solid fa-motorcycle"></i>
+                </div>
+              </div>
+              <p id="statRiders" class="text-2xl font-bold text-slate-900 mt-2">0</p>
+              <p class="text-xs text-slate-500 mt-1">Verified delivery riders</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Approvals</span>
+                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                  <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+              </div>
+              <p id="statPendingVendors" class="text-2xl font-bold text-slate-900 mt-2">0</p>
+              <p class="text-xs text-amber-600 mt-1 font-medium">Vendors awaiting review</p>
+            </div>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Order & Volume Activity</h3>
+                  <p class="text-xs text-slate-500">Breakdown of order completion and volume</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="setChartFilter('all')" class="chart-filter-btn active text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-200" data-filter="all">All</button>
+                  <button onclick="setChartFilter('7d')" class="chart-filter-btn text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200" data-filter="7d">7 Days</button>
+                </div>
+              </div>
+              <div class="relative h-64">
+                <canvas id="ordersChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <h3 class="text-base font-bold text-slate-900 mb-1">Status Distribution</h3>
+              <p class="text-xs text-slate-500 mb-4">Orders across lifecycle stages</p>
+              <div class="relative h-64 flex items-center justify-center">
+                <canvas id="statusChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Performers & Quick Summary -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-trophy text-amber-500"></i>
+                Top Vendors by Revenue
+              </h3>
+              <div id="topVendorsList" class="space-y-3">
+                <p class="text-xs text-slate-400">Loading top vendors...</p>
+              </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-bolt text-indigo-500"></i>
+                Platform Quick Health
+              </h3>
+              <div class="space-y-3">
+                <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50">
+                  <span class="text-xs font-medium text-slate-600">Cancellation Rate</span>
+                  <span id="statCancellationRate" class="text-sm font-bold text-slate-800">0%</span>
+                </div>
+                <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50">
+                  <span class="text-xs font-medium text-slate-600">Active Customers</span>
+                  <span id="statActiveCustomers" class="text-sm font-bold text-slate-800">0</span>
+                </div>
+                <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50">
+                  <span class="text-xs font-medium text-slate-600">Approved Vendors</span>
+                  <span id="statActiveVendors" class="text-sm font-bold text-slate-800">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cash on Delivery collections & rider settlement (internal) -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i class="fa-solid fa-money-bill-wave text-emerald-600"></i>
+                  COD Collections &amp; Rider Settlement
+                </h3>
+                <p class="text-xs text-slate-500">Delivered Cash-on-Delivery orders. Riders keep their delivery earning; the rest is payable to Tez Rider.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+              <div class="p-3 rounded-xl bg-slate-50"><p class="text-[11px] text-slate-500">Cash collected</p><p id="codTotalCash" class="text-base font-bold text-slate-900">Rs. 0</p></div>
+              <div class="p-3 rounded-xl bg-slate-50"><p class="text-[11px] text-slate-500">Rider earnings</p><p id="codTotalRider" class="text-base font-bold text-emerald-700">Rs. 0</p></div>
+              <div class="p-3 rounded-xl bg-slate-50"><p class="text-[11px] text-slate-500">Company commission</p><p id="codTotalCommission" class="text-base font-bold text-indigo-700">Rs. 0</p></div>
+              <div class="p-3 rounded-xl bg-slate-50"><p class="text-[11px] text-slate-500">Still to collect from riders</p><p id="codTotalPayable" class="text-base font-bold text-rose-700">Rs. 0</p></div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-xs text-slate-500 border-b border-slate-100">
+                    <th class="py-2 px-3">Rider</th>
+                    <th class="py-2 px-3 text-right">COD orders</th>
+                    <th class="py-2 px-3 text-right">Cash collected</th>
+                    <th class="py-2 px-3 text-right">Rider earnings</th>
+                    <th class="py-2 px-3 text-right">Company commission</th>
+                    <th class="py-2 px-3 text-right">Payable</th>
+                    <th class="py-2 px-3 text-right">Handed over</th>
+                    <th class="py-2 px-3 text-right">Outstanding</th>
+                    <th class="py-2 px-3"></th>
+                  </tr>
+                </thead>
+                <tbody id="codSettlementBody">
+                  <tr><td colspan="9" class="py-4 px-3 text-xs text-slate-400">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. VENDOR APPROVALS QUEUE -->
+        <div id="tab-approvals" class="tab-content hidden space-y-4">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Vendor Verification Queue</h3>
+                <p class="text-xs text-slate-500">Review business profiles, trade licenses, and CNICs before onboarding</p>
+              </div>
+              <span id="pendingApprovalsCount" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                0 Pending
+              </span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Vendor / Store</th>
+                    <th class="py-3 px-4">Contact & Location</th>
+                    <th class="py-3 px-4">Documents / CNIC</th>
+                    <th class="py-3 px-4">Registered On</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="approvalsTableBody" class="divide-y divide-slate-100 text-sm">
+                  <tr><td colspan="5" class="py-8 text-center text-slate-400">Loading pending applications...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. VENDORS MANAGEMENT -->
+        <div id="tab-vendors" class="tab-content hidden space-y-4">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Vendors Directory</h3>
+                <p class="text-xs text-slate-500">Manage all registered restaurants and grocery vendors</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="text" id="vendorSearchInput" placeholder="Search vendors..." onkeyup="renderVendorsTable()"
+                       class="px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <select id="vendorStatusFilter" onchange="renderVendorsTable()"
+                        class="px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="all">All Statuses</option>
+                  <option value="approved">Approved</option>
+                  <option value="pending">Pending</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="blocked">Suspended</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">ID / Vendor</th>
+                    <th class="py-3 px-4">Phone / Email</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Account State</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="vendorsTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. RIDERS MANAGEMENT -->
+        <div id="tab-riders" class="tab-content hidden space-y-4">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Riders Fleet</h3>
+                <p class="text-xs text-slate-500">Verify rider identity, CNIC verification, and fleet status</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="text" id="riderSearchInput" placeholder="Search riders..." onkeyup="renderRidersTable()"
+                       class="px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <select id="riderStatusFilter" onchange="renderRidersTable()"
+                        class="px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="all">All Riders</option>
+                  <option value="approved">Approved</option>
+                  <option value="pending">Pending</option>
+                  <option value="blocked">Suspended</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Rider</th>
+                    <th class="py-3 px-4">Contact</th>
+                    <th class="py-3 px-4">CNIC Verification</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="ridersTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. CUSTOMERS MANAGEMENT -->
+        <div id="tab-customers" class="tab-content hidden space-y-4">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Customer Base</h3>
+                <p class="text-xs text-slate-500">Registered customers and safety status</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="text" id="customerSearchInput" placeholder="Search customers..." onkeyup="renderCustomersTable()"
+                       class="px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Email</th>
+                    <th class="py-3 px-4">Phone</th>
+                    <th class="py-3 px-4">Account Status</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="customersTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. ORDERS & PROOF OF DELIVERY -->
+        <div id="tab-orders" class="tab-content hidden space-y-4">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Orders & Proof of Delivery</h3>
+                <p class="text-xs text-slate-500">Track all orders, meal add-ons snapshots, and inspect doorstep photo/GPS proof</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="text" id="orderSearchInput" placeholder="Search order ID / customer..." onkeyup="renderOrdersTable()"
+                       class="px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <select id="orderStatusFilter" onchange="renderOrdersTable()"
+                        class="px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="all">All Statuses</option>
+                  <option value="delivered">Delivered (with Proof)</option>
+                  <option value="on_the_way">On The Way</option>
+                  <option value="preparing">Preparing</option>
+                  <option value="placed">Placed / Pending</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Order ID</th>
+                    <th class="py-3 px-4">Amount & Payment</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Delivery Proof Status</th>
+                    <th class="py-3 px-4">Date / Time</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. AUDIT LOGS -->
+
+        <!-- FINANCE: company revenue, expenses, payables & profit -->
+        <div id="tab-finance" class="tab-content hidden space-y-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-end gap-3 justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Company Finance</h3>
+              <p class="text-xs text-slate-500">Delivered orders only. COD cash is not company income — only the commission and service fee are.</p>
+            </div>
+            <div class="flex flex-wrap items-end gap-2">
+              <label class="text-xs text-slate-500">From<br><input id="finFrom" type="date" class="mt-1 rounded-lg border border-slate-200 px-2 py-1.5 text-sm"></label>
+              <label class="text-xs text-slate-500">To<br><input id="finTo" type="date" class="mt-1 rounded-lg border border-slate-200 px-2 py-1.5 text-sm"></label>
+              <button onclick="renderFinance()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Apply</button>
+              <button onclick="document.getElementById('finFrom').value='';document.getElementById('finTo').value='';renderFinance()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700">All time</button>
+            </div>
+          </div>
+
+          <div id="finNotice" class="hidden p-3 rounded-xl text-xs"></div>
+
+          <div id="finCards" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-slate-900">Delivery pricing (new orders)</h3>
+              <button onclick="showCodLedger()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white">Open COD ledger</button>
+              <span id="dpStatus" class="text-xs text-slate-400"></span>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">Each rider is charged for their own route: base fare + route km × rate, never below the minimum. Changes apply to new orders only; past orders keep their stored charges.</p>
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+              <label class="text-xs font-semibold text-slate-600">Rate per km (PKR)<input id="dpRate" type="number" min="1" step="1" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"></label>
+              <label class="text-xs font-semibold text-slate-600">Base fare (PKR)<input id="dpBase" type="number" min="0" step="1" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"></label>
+              <label class="text-xs font-semibold text-slate-600">Minimum charge (PKR)<input id="dpMin" type="number" min="0" step="1" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"></label>
+              <label class="text-xs font-semibold text-slate-600">Express surcharge (PKR)<input id="dpExpress" type="number" min="0" step="1" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"></label>
+              <button onclick="saveDeliveryPricing()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold">Save pricing</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <h3 class="text-base font-bold text-slate-900 mb-3">Profit &amp; Loss</h3>
+              <table class="w-full text-sm"><tbody id="finPnl"></tbody></table>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <h3 class="text-base font-bold text-slate-900 mb-3">Record an expense</h3>
+              <div class="grid grid-cols-2 gap-3 text-sm">
+                <select id="expCategory" class="rounded-lg border border-slate-200 px-2 py-2">
+                  <option value="rider_incentive">Rider incentive / bonus</option>
+                  <option value="promotion">Promotion campaign</option>
+                  <option value="marketing">Marketing</option>
+                  <option value="operations">Operations</option>
+                  <option value="salaries">Salaries</option>
+                  <option value="other">Other</option>
+                </select>
+                <input id="expAmount" type="number" min="1" step="1" placeholder="Amount (PKR)" class="rounded-lg border border-slate-200 px-2 py-2">
+                <input id="expDate" type="date" class="rounded-lg border border-slate-200 px-2 py-2">
+                <input id="expReference" placeholder="Reference / receipt (optional)" class="rounded-lg border border-slate-200 px-2 py-2">
+                <input id="expDescription" placeholder="Description" class="col-span-2 rounded-lg border border-slate-200 px-2 py-2">
+                <button onclick="addCompanyExpense()" class="col-span-2 px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold">Add expense</button>
+              </div>
+              <div class="mt-4 max-h-56 overflow-y-auto">
+                <table class="w-full text-xs"><tbody id="finExpenses"></tbody></table>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-3">Vendor payables (all time)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead><tr class="text-left text-xs text-slate-500 border-b border-slate-100">
+                  <th class="py-2 px-3">Vendor</th><th class="py-2 px-3 text-right">Delivered orders</th>
+                  <th class="py-2 px-3 text-right">Payable</th><th class="py-2 px-3 text-right">Paid</th>
+                  <th class="py-2 px-3 text-right">Outstanding</th><th class="py-2 px-3"></th>
+                </tr></thead>
+                <tbody id="finVendors"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-1">Order transactions</h3>
+            <p class="text-xs text-slate-500 mb-3">Each delivered order counted once: cash = vendor + rider + company commission + service fee − coupon discount.</p>
+            <div class="overflow-x-auto max-h-96 overflow-y-auto">
+              <table class="w-full text-xs">
+                <thead><tr class="text-left text-slate-500 border-b border-slate-100">
+                  <th class="py-2 px-2">Order</th><th class="py-2 px-2">Date</th><th class="py-2 px-2 text-right">Customer paid</th>
+                  <th class="py-2 px-2 text-right">Vendor</th><th class="py-2 px-2 text-right">Rider</th>
+                  <th class="py-2 px-2 text-right">Commission</th><th class="py-2 px-2 text-right">Service fee</th>
+                  <th class="py-2 px-2 text-right">Discount</th><th class="py-2 px-2 text-right">Company net</th><th class="py-2 px-2">Check</th>
+                </tr></thead>
+                <tbody id="finTransactions"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-audit" class="tab-content hidden space-y-4">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Administrative Audit Trail</h3>
+                <p class="text-xs text-slate-500">Immutable ledger of vendor approvals, rejections, and account suspensions</p>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Timestamp</th>
+                    <th class="py-3 px-4">Admin Email</th>
+                    <th class="py-3 px-4">Action</th>
+                    <th class="py-3 px-4">Target Entity</th>
+                    <th class="py-3 px-4">Reason / Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="auditTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: REVIEW VENDOR (APPROVE / REJECT) -->
+  <div id="vendorReviewModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-100">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h4 class="text-lg font-bold text-slate-900" id="vendorReviewTitle">Review Vendor Application</h4>
+        <button onclick="closeVendorReviewModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="p-2.5 bg-slate-50 rounded-xl">
+            <span class="text-slate-400 block font-semibold uppercase">Vendor Name</span>
+            <span id="reviewVendorName" class="font-bold text-slate-800"></span>
+          </div>
+          <div class="p-2.5 bg-slate-50 rounded-xl">
+            <span class="text-slate-400 block font-semibold uppercase">Email</span>
+            <span id="reviewVendorEmail" class="font-bold text-slate-800 truncate block"></span>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-50 rounded-xl space-y-1">
+          <div class="text-xs text-slate-500"><strong class="text-slate-700">Phone:</strong> <span id="reviewVendorPhone"></span></div>
+          <div class="text-xs text-slate-500"><strong class="text-slate-700">Address:</strong> <span id="reviewVendorAddress"></span></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Rejection Reason (Required if rejecting)</label>
+          <textarea id="reviewVendorReason" rows="3" placeholder="Provide clear reason if rejecting this vendor..."
+                    class="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+      </div>
+
+      <div class="mt-6 flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+        <button onclick="closeVendorReviewModal()" class="px-4 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button onclick="submitVendorReview(false)" class="px-4 py-2 text-xs font-bold rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition">Reject Vendor</button>
+        <button onclick="submitVendorReview(true)" class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/30 transition">Approve & Activate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BLOCK / UNBLOCK USER -->
+  <div id="blockUserModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h4 class="text-lg font-bold text-slate-900" id="blockModalTitle">Suspend Account</h4>
+        <button onclick="closeBlockUserModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <p class="text-xs text-slate-600 mb-4" id="blockModalDescription">
+        Suspending an account will immediately disconnect the user and prevent future sign-ins.
+      </p>
+
+      <div class="space-y-3" id="blockReasonContainer">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Reason for Suspension</label>
+        <textarea id="blockReasonInput" rows="3" placeholder="e.g. Fraudulent behavior, repeated violations..."
+                  class="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      </div>
+
+      <div class="mt-6 flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+        <button onclick="closeBlockUserModal()" class="px-4 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button id="blockConfirmBtn" onclick="confirmToggleBlock()" class="px-4 py-2 text-xs font-bold rounded-xl text-white transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ORDER DETAILS & PROOF OF DELIVERY -->
+  <div id="orderDetailModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 border border-slate-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div>
+          <h4 class="text-lg font-bold text-slate-900" id="orderModalId">Order Details</h4>
+          <span id="orderModalStatus" class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+        </div>
+        <button onclick="closeOrderDetailModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <!-- PROOF OF DELIVERY SECTION -->
+      <div id="proofOfDeliverySection" class="p-4 bg-slate-50 rounded-2xl border border-slate-200 mb-4">
+        <h5 class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-2 mb-3">
+          <i class="fa-solid fa-camera"></i>
+          Proof of Delivery Audit
+        </h5>
+
+        <div id="proofDetailsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Photo Container -->
+          <div class="space-y-2">
+            <span class="text-xs font-semibold text-slate-500 block">Live Doorstep Photo</span>
+            <div id="proofPhotoWrapper" class="h-48 w-full bg-slate-200 rounded-xl overflow-hidden flex items-center justify-center border border-slate-300">
+              <span class="text-xs text-slate-400">No proof photo submitted yet</span>
+            </div>
+          </div>
+
+          <!-- GPS & OTP Telemetry -->
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-1.5">
+              <span class="font-bold text-slate-800 block text-[11px] uppercase tracking-wider">Verification Signals</span>
+              <div class="flex justify-between">
+                <span class="text-slate-500">OTP Verified:</span>
+                <span id="proofOtpStatus" class="font-bold text-slate-800">N/A</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Capture Device Time:</span>
+                <span id="proofTimestamp" class="font-medium text-slate-800">N/A</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">GPS Coordinates:</span>
+                <span id="proofCoordinates" class="font-mono text-slate-800 font-semibold">N/A</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Accuracy Radius:</span>
+                <span id="proofAccuracy" class="text-slate-800">N/A</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Mock Location Check:</span>
+                <span id="proofMockStatus" class="font-bold">Clean</span>
+              </div>
+            </div>
+
+            <div id="proofLocationAction" class="pt-1">
+              <!-- Google Maps Link Button -->
+            </div>
+          </div>
+        </div>
+
+        <div id="proofExceptionBox" class="hidden mt-3 p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800">
+          <strong>Delivery Exception Reason:</strong> <span id="proofExceptionReason"></span>
+        </div>
+      </div>
+
+      <!-- ITEMS & ADD-ONS BREAKDOWN -->
+      <div>
+        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Order Items & Add-ons</h5>
+        <div id="orderItemsList" class="space-y-2 border border-slate-100 rounded-xl p-3 bg-white">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-sm">
+        <span class="font-bold text-slate-700">Total Charged:</span>
+        <span id="orderModalTotal" class="text-lg font-bold text-indigo-600">Rs. 0</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
