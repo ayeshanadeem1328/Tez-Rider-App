@@ -1140,8 +1140,16 @@ function verificationLabel(u) {
 async function signedDoc(path) {
   if (!path) return null;
   if (/^https?:\/\//.test(path)) return path;
-  const { data, error } = await supabase.storage.from('cnic-documents').createSignedUrl(path, 300);
-  return error ? null : data.signedUrl;
+  // Driving licence / vehicle papers live in rider-documents (older ones in
+  // cnic-documents); CNIC images in cnic-documents.
+  const file = path.split('/').pop();
+  const buckets = /^(licence_doc|vehicle_doc)_/.test(file)
+    ? ['rider-documents', 'cnic-documents'] : ['cnic-documents'];
+  for (const bucket of buckets) {
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 300);
+    if (!error && data) return data.signedUrl;
+  }
+  return null;
 }
 
 function ensureReviewModal() {

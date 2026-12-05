@@ -115,6 +115,32 @@ class VendorController extends GetxController {
       // Function not deployed yet: fall back to the direct queries below.
     }
 
+    // Customers' reviews of this store's products also rate the store.
+    try {
+      final products = await _supabase
+          .from('products')
+          .select('id')
+          .eq('vendor_id', vendorId)
+          .limit(100) as List;
+      double weighted = 0;
+      int count = 0;
+      for (final p in products) {
+        final s = await _supabase
+            .rpc('get_product_review_summary', params: {'p_product_id': p['id']});
+        if (s is Map) {
+          final c = (s['count'] as num?)?.toInt() ?? 0;
+          if (c > 0) {
+            weighted += ((s['average'] as num?)?.toDouble() ?? 0) * c;
+            count += c;
+          }
+        }
+      }
+      if (count > 0) {
+        averageRating.value = '${(weighted / count).toStringAsFixed(1)} ★';
+        return;
+      }
+    } catch (_) {}
+
     try {
       final List<dynamic> combined = [];
       final isUuid = RegExp(

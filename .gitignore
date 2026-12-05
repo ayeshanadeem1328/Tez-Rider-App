@@ -63,3 +63,6 @@ app.*.map.json
 
 # JVM heap dumps from failed Gradle builds
 *.hprof
+
+# Private demo files (personal / medical documents) - never commit
+demo_private/

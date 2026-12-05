@@ -91,7 +91,13 @@ class _RiderDashboardState extends State<RiderDashboard> {
           .select('*')
           .ilike('email', email) as List;
       if (rows.isEmpty) return;
-      final u = CurrentUserController.pickProfileRow(rows, 'rider');
+      // Same account the orders / earnings use when the e-mail has several rows.
+      final workingId = await riderCtrl.resolveRiderId();
+      final match = rows.firstWhereOrNull(
+          (r) => workingId != null && r is Map && r['id'].toString() == workingId.toString());
+      final u = match != null
+          ? Map<String, dynamic>.from(match as Map)
+          : CurrentUserController.pickProfileRow(rows, 'rider');
       if (!mounted) return;
       setState(() {
         _riderUserId = u['id'];
@@ -134,6 +140,13 @@ class _RiderDashboardState extends State<RiderDashboard> {
         }
       });
     });
+  }
+
+  /// Opens a tab; the map tab always re-reads the rider's deliveries first,
+  /// so orders changed on the server show at once (no app restart needed).
+  void _goToTab(int i) {
+    setState(() => _tab = i);
+    if (i == 1) riderCtrl.checkCurrentOrder();
   }
 
   Future<void> _acceptOrder(Map<String, dynamic> order) async {
@@ -260,7 +273,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
               title: (_riderName ?? '').trim().isEmpty ? 'TezRider Partner' : _riderName!,
               subtitle: 'Rider portal'.tr,
               index: _tab,
-              onSelect: (i) => setState(() => _tab = i),
+              onSelect: _goToTab,
               liveStatusText: riderCtrl.currentOrder.value != null
                   ? '1 active delivery'
                   : (riderCtrl.isOnline.value ? 'Online' : 'Offline'),
@@ -372,7 +385,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
             icon: Icons.map_rounded,
             label: 'Live Map'.tr,
             color: AppColors.primary,
-            onTap: () => setState(() => _tab = 1),
+            onTap: () => _goToTab(1),
           ),
           QuickCircleAction(
             icon: Icons.bar_chart_rounded,
@@ -423,7 +436,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
         color: AppColors.pastelPeachInk,
         tintBackground: AppColors.pastelPeach.withValues(alpha: 0.55),
         icon: Icons.local_fire_department_rounded,
-        onTap: () => setState(() => _tab = 1),
+        onTap: () => _goToTab(1),
       ),
     ]);
 
@@ -599,7 +612,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
   Widget _navItem(int index, IconData activeIcon, IconData defaultIcon, String label) {
     final isSel = _tab == index;
     return GestureDetector(
-      onTap: () => setState(() => _tab = index),
+      onTap: () => _goToTab(index),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 280),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
@@ -696,7 +709,7 @@ class _RiderDashboardState extends State<RiderDashboard> {
         SliverToBoxAdapter(child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: GestureDetector(
-            onTap: () => setState(() => _tab = 1),
+            onTap: () => _goToTab(1),
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -795,32 +808,106 @@ class _RiderDashboardState extends State<RiderDashboard> {
     ])));
   }
 
+  /// Chips for every delivery the rider holds; tapping one opens it.
+  Widget _deliveriesInProgressRow(Map<String, dynamic> current) {
+    final list = riderCtrl.activeDeliveries;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${'Deliveries in progress'.tr} (${list.length})',
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final o in list)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: ChoiceChip(
+                  label: Text('#${o['id']} · ${OrderStatus.label(o['order_status'])}'),
+                  selected: o['id'].toString() == current['id'].toString(),
+                  selectedColor: AppColors.primarySurface,
+                  labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                  onSelected: (_) => riderCtrl.switchToDelivery(o),
+                ),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
   Widget _mapTab() {
     return Obx(() {
       final order = riderCtrl.currentOrder.value;
       if (order == null) {
-        return Center(child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(width: 90, height: 90,
-                decoration: BoxDecoration(color: AppColors.primarySurface, shape: BoxShape.circle),
-                child: const Icon(Icons.map_outlined, size: 44, color: AppColors.primary)),
-            const SizedBox(height: 24),
-            Text('No Active Delivery'.tr, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-            const SizedBox(height: 8),
-            Text('Accept an order to see the route on the map.'.tr,
-                textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
-            const SizedBox(height: 32),
-            ElevatedButton(
-              onPressed: () => setState(() => _tab = 0),
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary, foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), elevation: 0),
-              child: Text('Find Orders'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
+        // No delivery yet: the live map still opens (rider position + the
+        // pickup points of open requests), with the hint card on top.
+        final here = _here;
+        final pickups = [
+          for (final o in riderCtrl.availableOrders)
+            if (_latLng(o['pickup_lat'], o['pickup_lng']) != null) _latLng(o['pickup_lat'], o['pickup_lng'])!,
+        ];
+        return Stack(children: [
+          FlutterMap(
+            options: MapOptions(
+              initialCenter: here ?? (pickups.isNotEmpty ? pickups.first : const LatLng(30.3753, 69.3451)),
+              initialZoom: (here != null || pickups.isNotEmpty) ? 14.0 : 5.0,
             ),
-          ]),
-        ));
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.tezrider.app',
+              ),
+              MarkerLayer(markers: [
+                if (here != null)
+                  Marker(
+                    point: here, width: 60, height: 60,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white, shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.20), blurRadius: 12)],
+                      ),
+                      child: const Center(child: Icon(Icons.motorcycle_rounded, color: AppColors.primary, size: 30)),
+                    ),
+                  ),
+                for (final p in pickups)
+                  Marker(point: p, width: 40, height: 40,
+                      child: const Icon(Icons.storefront_rounded, color: AppColors.accent, size: 32)),
+              ]),
+            ],
+          ),
+          PositionedDirectional(
+            bottom: 0, start: 0, end: 0,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 24, offset: Offset(0, -6))],
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('No Active Delivery'.tr,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                const SizedBox(height: 6),
+                Text('Accept an order to see the route on the map.'.tr,
+                    textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => setState(() => _tab = 0),
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary, foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), elevation: 0),
+                    child: Text('Find Orders'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ]);
       }
 
       final isErrand = order['type'] == 'errand';
@@ -876,6 +963,20 @@ class _RiderDashboardState extends State<RiderDashboard> {
                   height: 40,
                   child: const Icon(Icons.storefront_rounded, color: AppColors.accent, size: 32),
                 ),
+              // The rider's other deliveries in progress (tap the list below to switch).
+              if (order['type'] == 'order')
+                for (final other in riderCtrl.activeDeliveries)
+                  if (other['id'].toString() != order['id'].toString() &&
+                      _latLng(other['delivery_lat'], other['delivery_lng']) != null)
+                    Marker(
+                      point: _latLng(other['delivery_lat'], other['delivery_lng'])!,
+                      width: 34,
+                      height: 34,
+                      child: GestureDetector(
+                        onTap: () => riderCtrl.switchToDelivery(other),
+                        child: Icon(Icons.flag_rounded, color: AppColors.textSecondary.withValues(alpha: 0.85), size: 26),
+                      ),
+                    ),
               if (order['type'] == 'order' && _latLng(order['delivery_lat'], order['delivery_lng']) != null)
                 Marker(
                   point: _latLng(order['delivery_lat'], order['delivery_lng'])!,
@@ -950,8 +1051,10 @@ class _RiderDashboardState extends State<RiderDashboard> {
                       ? _call(activeErrand.pickupContactPhone ?? activeErrand.dropoffContactPhone, 'Contact')
                       : _call(activeErrand.dropoffContactPhone ?? activeErrand.pickupContactPhone, 'Receiver'),
                 )
-              else if (order['type'] == 'order')
-                _activeOrderSheet(order)
+              else if (order['type'] == 'order') ...[
+                if (riderCtrl.activeDeliveries.length > 1) _deliveriesInProgressRow(order),
+                _activeOrderSheet(order),
+              ]
               else ...[
               Row(children: [
                 Container(

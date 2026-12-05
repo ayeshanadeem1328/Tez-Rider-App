@@ -16,6 +16,20 @@ class ProfileMediaService {
 
   static const publicBucket = 'avatars';
   static const privateBucket = 'cnic-documents';
+
+  /// Rider vehicle papers (driving licence, vehicle registration) have their
+  /// own private bucket; CNIC images stay in [privateBucket].
+  static const riderDocsBucket = 'rider-documents';
+  static const _riderDocKinds = {'licence_doc', 'vehicle_doc'};
+
+  static String bucketForKind(String kind) =>
+      _riderDocKinds.contains(kind) ? riderDocsBucket : privateBucket;
+
+  /// Bucket of a stored path, from its file name (`<kind>_<time>.<ext>`).
+  static String bucketForPath(String path) {
+    final file = path.split('/').last;
+    return _riderDocKinds.any((k) => file.startsWith('${k}_')) ? riderDocsBucket : privateBucket;
+  }
   static const maxAvatarBytes = 3 * 1024 * 1024;
   static const maxDocumentBytes = 5 * 1024 * 1024;
   static const allowedImageExtensions = {'jpg', 'jpeg', 'png', 'webp'};
@@ -88,11 +102,23 @@ class ProfileMediaService {
     final ext = extOf(fileName);
     final path = 'user_$userId/${kind}_${DateTime.now().millisecondsSinceEpoch}.$ext';
     try {
-      await _db.storage.from(privateBucket).uploadBinary(
-            path,
-            bytes,
-            fileOptions: FileOptions(contentType: _mime(ext), upsert: false),
-          );
+      try {
+        await _db.storage.from(bucketForKind(kind)).uploadBinary(
+              path,
+              bytes,
+              fileOptions: FileOptions(contentType: _mime(ext), upsert: false),
+            );
+      } on StorageException catch (e) {
+        // rider-documents bucket not created yet: keep using the old bucket.
+        if (bucketForKind(kind) == privateBucket || !e.message.toLowerCase().contains('bucket not found')) {
+          rethrow;
+        }
+        await _db.storage.from(privateBucket).uploadBinary(
+              path,
+              bytes,
+              fileOptions: FileOptions(contentType: _mime(ext), upsert: false),
+            );
+      }
       return MediaUploadResult.ok(path);
     } on StorageException catch (e) {
       debugPrint('Private document upload failed: ${e.statusCode} ${e.message}');
@@ -106,11 +132,15 @@ class ProfileMediaService {
   static Future<String?> signedDocumentUrl(String? path) async {
     if (path == null || path.isEmpty) return null;
     if (path.startsWith('http')) return path;
-    try {
-      return await _db.storage.from(privateBucket).createSignedUrl(path, 300);
-    } catch (_) {
-      return null;
+    final first = bucketForPath(path);
+    // Older licence / vehicle files were saved in cnic-documents.
+    // (Signing fails for a file that is not in the bucket, so the next is tried.)
+    for (final bucket in {first, privateBucket}) {
+      try {
+        return await _db.storage.from(bucket).createSignedUrl(path, 300);
+      } catch (_) {}
     }
+    return null;
   }
 
   static String _friendly(String raw) {

@@ -65,8 +65,32 @@ class RiderDeliveryVerificationSheetState extends State<RiderDeliveryVerificatio
     _shakeAnim = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _shakeCtrl, curve: Curves.elasticIn),
     );
-    _retrieveLostData();
+    _restoreUploadedProof();
+    if (_uploadedPhotoUrl == null) _retrieveLostData();
     _requestGpsLocation();
+  }
+
+  String get _orderKey =>
+      widget.riderCtrl.currentOrder.value?['id']?.toString() ?? '';
+
+  /// A photo that was already uploaded for this order cannot be retaken:
+  /// reopen straight on the OTP step with the same photo. The server accepts a
+  /// proof for 30 minutes, so only a stale photo (25+ min) allows a new one.
+  void _restoreUploadedProof() {
+    final saved = widget.riderCtrl.uploadedDeliveryProofs[_orderKey];
+    if (saved == null) return;
+    final capturedLocal = saved['captured_local'] as DateTime?;
+    if (capturedLocal == null ||
+        DateTime.now().difference(capturedLocal) > const Duration(minutes: 25)) {
+      widget.riderCtrl.uploadedDeliveryProofs.remove(_orderKey);
+      return;
+    }
+    _uploadedPhotoUrl = saved['url'] as String?;
+    _capturedBytes = saved['bytes'] as Uint8List?;
+    _capturedAtLocal = capturedLocal;
+    _capturedAtUtc = saved['captured_utc'] as String?;
+    _checkItems = _checkPackaging = _checkCodReady = true;
+    _step = 1;
   }
 
   Future<void> _retrieveLostData() async {
@@ -271,6 +295,13 @@ class RiderDeliveryVerificationSheetState extends State<RiderDeliveryVerificatio
         throw Exception('Storage upload returned empty URL.');
       }
 
+      widget.riderCtrl.uploadedDeliveryProofs[orderId] = {
+        'url': publicUrl,
+        'bytes': _capturedBytes,
+        'captured_local': _capturedAtLocal ?? DateTime.now(),
+        'captured_utc': _capturedAtUtc,
+      };
+
       setState(() {
         _uploadedPhotoUrl = publicUrl;
         _uploadingProof = false;
@@ -322,6 +353,7 @@ class RiderDeliveryVerificationSheetState extends State<RiderDeliveryVerificatio
     if (!mounted) return;
 
     if (result['success'] == true) {
+      widget.riderCtrl.uploadedDeliveryProofs.remove(current?['id']?.toString() ?? '');
       setState(() {
         _step = 2;
         _loading = false;
@@ -828,7 +860,7 @@ class RiderDeliveryVerificationSheetState extends State<RiderDeliveryVerificatio
           ),
           child: Row(
             children: [
-              if (_capturedImage != null && _capturedBytes != null)
+              if (_capturedBytes != null)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.memory(_capturedBytes!, width: 36, height: 36, fit: BoxFit.cover),
@@ -848,10 +880,9 @@ class RiderDeliveryVerificationSheetState extends State<RiderDeliveryVerificatio
                   ],
                 ),
               ),
-              TextButton(
-                onPressed: () => setState(() => _step = 0),
-                child: Text('Change'.tr, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-              ),
+              // The uploaded proof is final (no "Change"): it is the record of
+              // the delivery the customer and admin see.
+              const Icon(Icons.lock_rounded, color: AppColors.success, size: 18),
             ],
           ),
         ),

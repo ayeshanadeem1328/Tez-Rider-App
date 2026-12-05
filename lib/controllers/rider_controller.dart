@@ -23,6 +23,16 @@ class RiderController extends GetxController {
   RxList<PersonalErrand> availableErrands = <PersonalErrand>[].obs;
   RxMap<String, Map<String, dynamic>> errandOffers = <String, Map<String, dynamic>>{}.obs;
   Rx<Map<String, dynamic>?> currentOrder = Rx<Map<String, dynamic>?>(null);
+
+  /// Every store delivery the rider holds right now (assigned → on the way).
+  /// [currentOrder] is the one being worked on; the rest are listed on the map.
+  RxList<Map<String, dynamic>> activeDeliveries = <Map<String, dynamic>>[].obs;
+  String? _preferredOrderId;
+
+  /// Delivery photos already uploaded, per order id. Once a proof photo is
+  /// uploaded it is locked: reopening the verification sheet goes straight to
+  /// the OTP step with the same photo instead of allowing a retake.
+  final Map<String, Map<String, dynamic>> uploadedDeliveryProofs = {};
   RxBool isOnline = true.obs;
   RxBool isUpdatingStage = false.obs;
   RxSet<String> respondingOffers = <String>{}.obs;
@@ -130,6 +140,9 @@ class RiderController extends GetxController {
     super.onClose();
   }
 
+  /// The users.id this rider app works with (orders, earnings, profile).
+  Future<dynamic> resolveRiderId() => _resolveRiderId();
+
   Future<dynamic> _resolveRiderId() async {
     if (_riderAppUserId != null) return _riderAppUserId;
     final email = _supabase.auth.currentUser?.email;
@@ -137,11 +150,15 @@ class RiderController extends GetxController {
     try {
       final rows = await _supabase
           .from('users')
-          .select('id, role')
+          .select('id, role, email')
           .ilike('email', email) as List;
       if (rows.isEmpty) return null;
-      final rider = CurrentUserController.pickProfileRow(rows, 'rider');
+      // Same account the earnings use (exact e-mail) when several rows match.
+      final exactRider = rows.firstWhereOrNull((r) =>
+          r['email']?.toString() == email && (r['role'] ?? '').toString().toLowerCase() == 'rider');
+      final rider = exactRider ?? CurrentUserController.pickProfileRow(rows, 'rider');
       _riderAppUserId = rider['id'];
+      debugPrint('Rider account ids for $email: ${rows.map((r) => '${r['id']}(${r['role']})').join(', ')} -> using ${rider['id']}');
     } catch (_) {}
     return _riderAppUserId;
   }
@@ -190,8 +207,16 @@ class RiderController extends GetxController {
             : 'Your location is unavailable. Allow location permission to receive new orders.';
         return;
       }
-      final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high)
-          .timeout(const Duration(seconds: 10));
+      Position pos;
+      try {
+        pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high)
+            .timeout(const Duration(seconds: 10));
+      } on TimeoutException {
+        // Laptops / browsers often cannot give a precise fix in time:
+        // fall back to the normal (Wi-Fi / network) position.
+        pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.medium)
+            .timeout(const Duration(seconds: 20));
+      }
       lastFix.value = (pos.latitude, pos.longitude);
       final res = await OrderWorkflowService.riderUpdateLocation(
         lat: pos.latitude,
@@ -233,13 +258,20 @@ class RiderController extends GetxController {
       try {
         allRiderOrders = await _supabase
             .from('orders')
-            .select('id, fare, delivery_fee, amount, rider_earning, company_commission, commission_status, order_status, payment_status, payment_method, created_at')
+            .select('id, fare, delivery_fee, amount, rider_earning, company_commission, commission_status, order_status, payment_status, payment_method, created_at, delivered_at, otp_verified_at')
             .eq('rider_id', riderId) as List;
       } catch (_) {
+        try {
+          allRiderOrders = await _supabase
+              .from('orders')
+              .select('id, fare, delivery_fee, amount, rider_earning, company_commission, commission_status, order_status, payment_status, payment_method, created_at')
+              .eq('rider_id', riderId) as List;
+        } catch (_) {
         allRiderOrders = await _supabase
             .from('orders')
             .select('id, fare, amount, order_status, created_at')
             .eq('rider_id', riderId) as List;
+        }
       }
 
       double todayTotal = 0, weekTotal = 0, monthTotal = 0, allTimeNet = 0;
@@ -256,7 +288,8 @@ class RiderController extends GetxController {
           continue;
         }
         if (os != 'delivered') {
-          pendingCount++;
+          // Only deliveries the rider is actually working on (same list as the map tab).
+          if (_activeStatuses.contains(OrderStatus.normalize(os))) pendingCount++;
           continue;
         }
 
@@ -288,8 +321,9 @@ class RiderController extends GetxController {
         commTotal += companyFee;
         allTimeNet += riderShare;
 
-        final createdAt = o['created_at'] as String?;
-        final date = createdAt == null ? null : DateTime.tryParse(createdAt)?.toUtc();
+        // A trip counts on the day it was delivered (not the day it was ordered).
+        final doneAt = (o['delivered_at'] ?? o['otp_verified_at'] ?? o['created_at'])?.toString();
+        final date = doneAt == null ? null : DateTime.tryParse(doneAt)?.toUtc();
         if (date != null && date.isAfter(monthStart)) {
           monthTotal += riderShare;
           if (date.isAfter(weekStart)) {
@@ -467,19 +501,46 @@ class RiderController extends GetxController {
     if (riderId == null) return;
 
     try {
-      final rows = await _supabase
-          .from('orders')
-          .select()
-          .eq('rider_id', riderId)
-          .inFilter('order_status', _activeStatuses)
-          .order('rider_assigned_at', ascending: false)
-          .limit(1) as List;
-      if (rows.isNotEmpty) {
-        final order = Map<String, dynamic>.from(rows.first as Map);
+      // Status spellings differ between databases (and the column may be an
+      // enum that rejects unknown values), so no status filter is sent: the
+      // rider's latest orders are read and the active ones picked here.
+      List rows;
+      try {
+        rows = await _supabase
+            .from('orders')
+            .select()
+            .eq('rider_id', riderId)
+            .order('created_at', ascending: false)
+            .limit(50) as List;
+      } catch (e) {
+        // e.g. a column the rider may not read: ask only for what the screen needs.
+        debugPrint('Rider active orders (all columns) failed: $e');
+        rows = await _supabase
+            .from('orders')
+            .select('id, user_id, rider_id, vendor_id, order_status, amount, fare, delivery_fee, '
+                'payment_method, delivery_address, delivery_lat, delivery_lng, pickup_lat, pickup_lng, '
+                'rider_assigned_at, rider_arrived_customer_at, created_at')
+            .eq('rider_id', riderId)
+            .order('created_at', ascending: false)
+            .limit(50) as List;
+      }
+      debugPrint('Rider $riderId: ${rows.length} orders, statuses '
+          '${rows.map((r) => '${r['id']}:${r['order_status']}').take(8).join(', ')}');
+      final active = rows
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .where((o) => _activeStatuses.contains(OrderStatus.normalize(o['order_status'])))
+          .toList();
+      activeDeliveries.value = active;
+      if (active.isNotEmpty) {
+        final order = active.firstWhereOrNull((o) => o['id'].toString() == _preferredOrderId) ??
+            active.firstWhereOrNull((o) => o['id'].toString() == currentOrder.value?['id']?.toString()) ??
+            active.first;
         await _setCurrentDelivery(order);
         return;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Rider active orders failed: $e');
+    }
 
     if (currentOrder.value?['type'] == 'order') currentOrder.value = null;
 
@@ -543,8 +604,16 @@ class RiderController extends GetxController {
     }
   }
 
+  /// The rider picks which of the deliveries they hold to work on next.
+  Future<void> switchToDelivery(Map<String, dynamic> order) async {
+    _preferredOrderId = order['id']?.toString();
+    await _setCurrentDelivery(order);
+  }
+
   Future<void> _setCurrentDelivery(Map<String, dynamic> order) async {
     final base = <String, dynamic>{...order, 'type': 'order'};
+    // Shown at once; store / customer details are added when loaded.
+    if (currentOrder.value?['id']?.toString() != order['id']?.toString()) currentOrder.value = base;
     final t = await OrderWorkflowService.tracking(order['id']);
     if (t != null) {
       final vendors = ((t['vendors'] as List?) ?? const [])
