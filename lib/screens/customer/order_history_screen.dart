@@ -9,6 +9,7 @@ import '../../widgets/app_network_image.dart';
 import '../../core/order_status.dart';
 import 'order_tracking_screen.dart';
 import '../../core/dynamic_translator.dart';
+import '../../widgets/customer/order_again_actions.dart';
 
 const _kPurple = Color(0xFF1B5E20);
 Color get _kBg =>
@@ -433,6 +434,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                 ),
               ),
             ],
+
+            OrderAgainActions(order: order),
           ],
         ),
       ),

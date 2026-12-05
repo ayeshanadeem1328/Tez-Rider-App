@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/push_service.dart';
 
 import '../services/biometric_service.dart';
 
@@ -146,6 +147,8 @@ class AuthController extends GetxController {
   }
 
   Future<void> logout({bool navigate = true}) async {
+    // Stop this phone's pushes while the session can still prove who we are.
+    await PushService.unregister();
     try { await Supabase.instance.client.auth.signOut(); } catch (_) {}
     await _storage.delete(key: 'tr_refresh');
     await _storage.delete(key: 'tr_role');

@@ -60,3 +60,6 @@ app.*.map.json
 
 # Gradle output
 /android/build/
+
+# JVM heap dumps from failed Gradle builds
+*.hprof

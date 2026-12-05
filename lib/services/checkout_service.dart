@@ -59,9 +59,11 @@ class CheckoutService {
   static Future<Map<String, dynamic>> insertOrder(
     Map<String, dynamic> core,
     Map<String, dynamic> financial,
-    Map<String, dynamic> delivery,
-  ) async {
+    Map<String, dynamic> delivery, {
+    Map<String, dynamic> extra = const {},
+  }) async {
     final attempts = [
+      if (extra.isNotEmpty) {...core, ...financial, ...delivery, ...extra},
       {...core, ...financial, ...delivery},
       {...core, ...financial},
       core,

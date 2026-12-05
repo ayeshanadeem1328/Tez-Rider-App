@@ -74,6 +74,49 @@ class CheckoutContactSection extends StatelessWidget {
           Text('Cash on Delivery'.tr, style: TextStyle(fontWeight: FontWeight.bold)),
         ]),
       ),
+      const SizedBox(height: 12),
+      CashNoteField(ctrl: ctrl, green: green),
+    ]);
+  }
+}
+
+/// "Which note will you pay with?" for cash on delivery, so the rider brings
+/// the right change. Optional: empty means the customer has the exact amount.
+class CashNoteField extends StatelessWidget {
+  final CheckoutController ctrl;
+  final Color green;
+  const CashNoteField({super.key, required this.ctrl, required this.green});
+
+  static const _quickNotes = [1000, 5000];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      TextField(
+        controller: ctrl.cashNoteCtrl,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(
+          labelText: 'Paying with a bigger note? (optional)'.tr,
+          hintText: 'e.g. 5000'.tr,
+          prefixIcon: const Icon(Icons.money_rounded),
+          prefixText: 'Rs ',
+          helperText: 'The rider will bring your change.'.tr,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, children: [
+        ActionChip(
+          label: Text('Exact amount'.tr),
+          onPressed: ctrl.cashNoteCtrl.clear,
+        ),
+        for (final n in _quickNotes)
+          ActionChip(
+            label: Text('Rs $n'),
+            side: BorderSide(color: green.withValues(alpha: 0.4)),
+            onPressed: () => ctrl.cashNoteCtrl.text = '$n',
+          ),
+      ]),
     ]);
   }
 }

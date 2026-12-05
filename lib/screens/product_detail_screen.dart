@@ -17,6 +17,7 @@ import '../core/dynamic_translator.dart';
 import '../utils/product_variants.dart';
 import '../widgets/addon_picker.dart';
 import '../widgets/category_icon.dart';
+import '../widgets/reviews/product_reviews_section.dart';
 
 // Same scheme as the customer home page (emerald / mint / peach).
 const _kGreen   = Color(0xFF1E7A4C);
@@ -50,6 +51,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _reviewCount = 0;
 
   List<Map<String, dynamic>> _reviews = const [];
+
+  // This product's own rating (product_reviews), shown under its name.
+  double _productRating = 0;
+  int _productReviewCount = 0;
 
   final AddonService _addonService = AddonService();
   List<AddonGroup> _addonGroups = [];
@@ -422,26 +427,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 const SizedBox(height: 6),
 
                 Row(children: [
-                  ...List.generate(
-                    5,
-                    (i) => Icon(
-                      i < _rating.floor()
-                          ? Icons.star_rounded
-                          : Icons.star_border_rounded,
-                      color: _kSaffron,
-                      size: 17,
-                    ),
-                  ),
+                  StarRow(rating: _productRating, size: 17),
                   const SizedBox(width: 6),
-                  Text(_rating.toStringAsFixed(1),
-                      style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: _kText)),
-                  const SizedBox(width: 4),
-                  Text('($_reviewCount reviews)',
-                      style: const TextStyle(
-                          fontSize: 12, color: _kTextSub)),
+                  if (_productReviewCount > 0) ...[
+                    Text(_productRating.toStringAsFixed(1),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: _kText)),
+                    const SizedBox(width: 4),
+                    Text('(@count reviews)'.trParams({'count': '$_productReviewCount'}),
+                        style: const TextStyle(
+                            fontSize: 12, color: _kTextSub)),
+                  ] else
+                    Text('No reviews yet'.tr,
+                        style: const TextStyle(
+                            fontSize: 12, color: _kTextSub)),
                 ]),
 
                 const SizedBox(height: 16),
@@ -558,6 +559,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 const SizedBox(height: 24),
                 const Divider(),
                 const SizedBox(height: 16),
+
+                ProductReviewsSection(
+                  productId: p['id'],
+                  productName: name.toString(),
+                  onSummary: (s) {
+                    if (!mounted) return;
+                    setState(() {
+                      _productRating = s.average;
+                      _productReviewCount = s.count;
+                    });
+                  },
+                ),
+
+                const SizedBox(height: 24),
 
                 _buildReviewsSection(),
 
@@ -847,7 +862,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _buildReviewsSection() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Text('Customer Reviews'.tr,
+        Text('Store Reviews'.tr,
             style: TextStyle(
                 fontSize: 16, fontWeight: FontWeight.w800, color: _kText)),
         const Spacer(),
@@ -862,7 +877,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const Icon(Icons.star_rounded, color: _kSaffron, size: 14),
             const SizedBox(width: 4),
             Text(
-              '${_rating.toStringAsFixed(1)} / 5',
+              '${_rating.toStringAsFixed(1)} / 5 · $_reviewCount',
               style: const TextStyle(
                   color: _kSaffron,
                   fontSize: 12,

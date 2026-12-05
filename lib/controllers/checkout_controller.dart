@@ -29,7 +29,18 @@ class CheckoutController extends GetxController {
   final addressCtrl = TextEditingController();
   final couponCtrl = TextEditingController();
 
+  /// Cash on delivery: the note the customer will pay with (optional), so the
+  /// rider can bring the right change.
+  final cashNoteCtrl = TextEditingController();
+
   final String paymentMethod = 'cod';
+
+  /// The note entered for cash on delivery, or null when left empty.
+  double? get cashNote {
+    final t = cashNoteCtrl.text.replaceAll(RegExp(r'[^0-9.]'), '');
+    if (t.isEmpty) return null;
+    return double.tryParse(t);
+  }
 
   final ProductController _products =
       Get.isRegistered<ProductController>() ? Get.find<ProductController>() : Get.put(ProductController());
@@ -126,7 +137,7 @@ class CheckoutController extends GetxController {
 
   @override
   void onClose() {
-    for (final c in [nameCtrl, phoneCtrl, emailCtrl, addressCtrl, couponCtrl]) {
+    for (final c in [nameCtrl, phoneCtrl, emailCtrl, addressCtrl, couponCtrl, cashNoteCtrl]) {
       c.dispose();
     }
     super.onClose();
@@ -344,6 +355,14 @@ class CheckoutController extends GetxController {
       return _fail('Please enter a valid email address');
     }
     if (addressCtrl.text.trim().isEmpty) return _fail('Please enter delivery address');
+    if (cashNoteCtrl.text.trim().isNotEmpty) {
+      final note = cashNote;
+      if (note == null || note <= 0) return _fail('Please enter a valid cash amount'.tr);
+      if (note < grandTotal) {
+        return _fail('The cash amount must be at least the order total (Rs @total)'
+            .trParams({'total': grandTotal.toStringAsFixed(0)}));
+      }
+    }
 
     if (lat.value == null || lng.value == null) {
       try {
@@ -497,6 +516,9 @@ class CheckoutController extends GetxController {
             if (share.routeKm != null) 'delivery_rate_per_km': pricing.value.ratePerKm,
             if (share.routeKm != null) 'delivery_route_source': roadDistances.value ? 'road' : 'straight_line',
             if (groupId != null) 'delivery_group_id': groupId,
+          },
+          extra: {
+            if (cashNote != null && cashNote! >= share.amount) 'cash_change_for': cashNote,
           },
         );
         orderIds.add(created['id']);

@@ -15,6 +15,7 @@ import 'routes/app_routes.dart';
 import 'core/app_translations.dart';
 import 'services/auth_gate.dart';
 import 'services/block_guard.dart';
+import 'services/push_service.dart';
 import 'widgets/global_voice_fab.dart';
 import 'controllers/voice_controller.dart';
 import 'core/feature_flags.dart';
@@ -28,6 +29,9 @@ void main() async {
       statusBarIconBrightness: Brightness.dark,
     ),
   );
+  // Firebase (push + crash reporting) never blocks start-up: if it fails the
+  // app still opens normally.
+  await PushService.init();
   await Supabase.initialize(
     url: 'https://arrqsvejrfdbacfwtpcc.supabase.co',
     anonKey:
@@ -49,6 +53,11 @@ void main() async {
             event == AuthChangeEvent.initialSession ||
             event == AuthChangeEvent.tokenRefreshed)) {
       BlockGuard.watch();
+    }
+    if (data.session != null &&
+        (event == AuthChangeEvent.signedIn ||
+            event == AuthChangeEvent.initialSession)) {
+      unawaited(PushService.registerForSignedInUser());
     }
     if (event == AuthChangeEvent.signedOut) {
       BlockGuard.stop();

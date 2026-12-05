@@ -30,6 +30,7 @@ import '../widgets/profile/profile_widgets.dart';
 import 'account_verification_screen.dart';
 import '../widgets/errands/rider_errand_widgets.dart';
 import '../widgets/errands/rider_errand_completion_sheet.dart';
+import '../widgets/rider/cash_change_banner.dart';
 import '../widgets/rider/rider_delivery_verification_sheet.dart';
 import '../widgets/rider/rider_earnings_tab.dart';
 import '../widgets/rider/rider_payout_sheet.dart';
@@ -1171,6 +1172,10 @@ class _RiderDashboardState extends State<RiderDashboard> {
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary))),
           ]),
         ),
+      ],
+      if (order['type'] == 'order') ...[
+        const SizedBox(height: 10),
+        CashChangeBanner(order: order),
       ],
       const SizedBox(height: 14),
       Row(children: [

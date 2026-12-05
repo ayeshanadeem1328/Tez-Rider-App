@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../core/order_status.dart';
 import '../../screens/customer/order_tracking_screen.dart';
 import '../delivery_otp_card.dart';
+import 'order_again_actions.dart';
 
 class CustomerOrderCard extends StatelessWidget {
   final Map<String, dynamic> order;
@@ -167,6 +168,7 @@ class CustomerOrderCard extends StatelessWidget {
                 ],
               ),
             ],
+            OrderAgainActions(order: order),
           ],
         ),
       ),
