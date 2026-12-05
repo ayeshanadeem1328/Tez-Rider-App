@@ -260,14 +260,23 @@ class _VendorAddonsScreenState extends State<VendorAddonsScreen> with SingleTick
           // Photo customers see on the add-on card.
           GestureDetector(
             onTap: () async {
-              final f = await ImagePicker().pickImage(
-                source: ImageSource.gallery,
-                maxWidth: kIsWeb ? null : 800,
-                maxHeight: kIsWeb ? null : 800,
-                imageQuality: kIsWeb ? null : 80,
-              );
-              if (f == null) return;
-              final b = await f.readAsBytes();
+              XFile? f;
+              Uint8List b;
+              try {
+                f = await ImagePicker().pickImage(
+                  source: ImageSource.gallery,
+                  maxWidth: kIsWeb ? null : 800,
+                  maxHeight: kIsWeb ? null : 800,
+                  imageQuality: kIsWeb ? null : 80,
+                );
+                if (f == null) return;
+                b = await f.readAsBytes();
+              } catch (e) {
+                debugPrint('Add-on photo pick failed: $e');
+                Get.snackbar('Could not open the gallery'.tr,
+                    'Allow photo access for Tez Rider in your phone settings and try again.'.tr);
+                return;
+              }
               set(() {
                 photo = f;
                 photoBytes = b;

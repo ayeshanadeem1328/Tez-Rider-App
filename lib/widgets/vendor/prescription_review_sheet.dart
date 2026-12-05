@@ -78,8 +78,8 @@ class _PrescriptionReviewSheetState extends State<PrescriptionReviewSheet> {
     if (ok) {
       Get.back();
       Get.snackbar(
-        approve ? 'Prescription approved' : 'Prescription rejected',
-        approve ? 'You can now accept the order.' : 'The customer has been notified.',
+        approve ? 'Prescription approved'.tr : 'Prescription rejected'.tr,
+        approve ? 'You can now accept the order.'.tr : 'The customer has been notified.'.tr,
         snackPosition: SnackPosition.BOTTOM,
       );
     } else {
@@ -133,11 +133,46 @@ class _PrescriptionReviewSheetState extends State<PrescriptionReviewSheet> {
                         side: const BorderSide(color: AppColors.error),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
-                      child: Text(_busy ? 'Please wait…' : 'Reject order'.tr),
+                      child: Text(_busy ? 'Please wait…'.tr : 'Reject order'.tr),
                     ),
                   ),
               ]
               else ...[
+                if (_rx!.prescriptionImageUrl.trim().isEmpty)
+                  // No photo: the customer ticked the responsibility declaration.
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.warning.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        const Icon(Icons.assignment_turned_in_outlined, color: AppColors.warning),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text('No prescription photo'.tr,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                        ),
+                      ]),
+                      const SizedBox(height: 8),
+                      Text(
+                        'The customer did not attach a photo. They declared that they are ordering this medicine '
+                                'on their own responsibility and that the medicine and quantity are suitable for them.'
+                            .tr,
+                        style: const TextStyle(height: 1.4),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Approve only if it is safe and legal to sell without a prescription; otherwise reject and tell the customer why.'
+                            .tr,
+                        style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
+                      ),
+                    ]),
+                  )
+                else ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: _url == null
@@ -165,6 +200,7 @@ class _PrescriptionReviewSheetState extends State<PrescriptionReviewSheet> {
                 ),
                 const SizedBox(height: 6),
                 Text('Pinch to zoom.'.tr, style: TextStyle(fontSize: 12, color: AppColors.textHint)),
+                ],
                 const SizedBox(height: 14),
                 TextField(
                   controller: _notes,
@@ -196,7 +232,9 @@ class _PrescriptionReviewSheetState extends State<PrescriptionReviewSheet> {
                         backgroundColor: AppColors.primary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
-                      child: Text(_busy ? 'Please wait…' : 'Approve prescription'),
+                      child: Text(_busy
+                          ? 'Please wait…'.tr
+                          : (_rx!.prescriptionImageUrl.trim().isEmpty ? 'Approve order'.tr : 'Approve prescription'.tr)),
                     ),
                   ),
                 ]),

@@ -708,7 +708,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      'Register as ${r['label']}',
+                      'Register as @role'.trParams({'role': (r['label'] as String).tr}),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -744,14 +744,18 @@ class _SignupScreenState extends State<SignupScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          r['label'] as String,
+                          (r['label'] as String).tr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          r['desc'] as String,
+                          (r['desc'] as String).tr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,

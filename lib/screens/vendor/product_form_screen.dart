@@ -128,14 +128,23 @@ Future<void> _loadCategories() async {
   Future<void> _pickImage() async {
   final picker = ImagePicker();
 
-  final image = await picker.pickImage(
-    source: ImageSource.gallery,
-    maxWidth: kIsWeb ? null : 1000,
-    maxHeight: kIsWeb ? null : 1000,
-    imageQuality: kIsWeb ? null : 80,
-  );
+  XFile? image;
+  try {
+    image = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: kIsWeb ? null : 1000,
+      maxHeight: kIsWeb ? null : 1000,
+      imageQuality: kIsWeb ? null : 80,
+    );
+  } catch (e) {
+    // Photo access denied or the picker failed: tell the vendor, don't crash.
+    debugPrint('Product photo pick failed: $e');
+    Get.snackbar('Could not open the gallery'.tr,
+        'Allow photo access for Tez Rider in your phone settings and try again.'.tr);
+    return;
+  }
 
-  if (image != null) {
+  if (image != null && mounted) {
     setState(() {
       _selectedImage = image;
     });

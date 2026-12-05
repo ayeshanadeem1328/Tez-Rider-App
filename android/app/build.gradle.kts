@@ -1,5 +1,8 @@
 plugins {
     id("com.android.application")
+    // Applied explicitly (android.builtInKotlin=false): older Flutter SDKs
+    // such as 3.35 don't add it themselves, and the kotlin { } block needs it.
+    id("org.jetbrains.kotlin.android")
     // START: FlutterFire Configuration
     id("com.google.gms.google-services")
     // END: FlutterFire Configuration

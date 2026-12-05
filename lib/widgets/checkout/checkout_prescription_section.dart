@@ -5,9 +5,10 @@ import 'package:image_picker/image_picker.dart';
 import '../../controllers/checkout_controller.dart';
 import 'checkout_contact_section.dart';
 
-/// Shown at checkout only when the cart holds a medicine that requires a
-/// doctor's prescription. The photo is uploaded when the order is placed and
-/// the pharmacy reviews it before accepting.
+/// Shown at checkout when the cart holds a medicine. The customer either
+/// attaches a photo of the prescription here, or ticks the responsibility
+/// declaration below (CheckoutMedicineSection). One of the two is required;
+/// the pharmacy reviews the order either way before accepting it.
 class CheckoutPrescriptionSection extends StatelessWidget {
   final CheckoutController ctrl;
   final Color green;
@@ -17,13 +18,15 @@ class CheckoutPrescriptionSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      if (!ctrl.hasPrescriptionItems) return const SizedBox.shrink();
+      if (!ctrl.needsPrescriptionOrDeclaration) return const SizedBox.shrink();
       final bytes = ctrl.prescriptionImage.value;
+      final met = ctrl.prescriptionRequirementMet;
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const CheckoutSectionTitle('Prescription Required'),
+        CheckoutSectionTitle('Prescription'.tr),
         Text(
-          'One or more medicines need a doctor\'s prescription. Attach a clear photo; '
-          'the pharmacy reviews it before accepting your order.',
+          'Attach a clear photo of your prescription, OR tick the declaration below. '
+                  'One of the two is required; the pharmacy reviews your order before accepting it.'
+              .tr,
           style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor, height: 1.4),
         ),
         const SizedBox(height: 12),
@@ -72,7 +75,27 @@ class CheckoutPrescriptionSection extends StatelessWidget {
               ),
             ),
           ]),
-        const SizedBox(height: 25),
+        const SizedBox(height: 10),
+        Row(children: [
+          Icon(met ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+              size: 18, color: met ? green : Colors.orange.shade700),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              bytes != null
+                  ? 'Prescription attached. The pharmacy will review it.'.tr
+                  : met
+                      ? 'No photo: your declaration will be sent to the pharmacy for review.'.tr
+                      : 'Attach a photo or tick the declaration to place your order.'.tr,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: met ? green : Colors.orange.shade800,
+              ),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 20),
       ]);
     });
   }

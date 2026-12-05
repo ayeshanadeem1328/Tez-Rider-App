@@ -52,6 +52,16 @@ class PrescriptionService {
     });
   }
 
+  /// No photo: the customer ticked the responsibility declaration instead.
+  /// Creates the same review record (without an image) so the pharmacy can
+  /// still approve or reject the store order. See
+  /// migrations/prescription_declaration_migration.sql.
+  static Future<void> createDeclarationForVendorOrder({required dynamic vendorOrderId}) async {
+    await _db.rpc('attach_prescription_declaration', params: {
+      'p_vendor_order_id': _id(vendorOrderId),
+    });
+  }
+
   /// A viewable URL for a stored prescription. Rows written by the older app
   /// version hold a full URL; those are returned unchanged.
   static Future<String?> viewUrl(String stored) async {

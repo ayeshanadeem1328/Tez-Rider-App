@@ -452,11 +452,13 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   Widget _buildRoleDropdown(_RoleOption role) {
+    // White like the email / password fields, so every role tile (mint,
+    // beige, blush pink) stands out against it.
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.bgSection,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: AppColors.cardBorder),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: DropdownButtonHideUnderline(
@@ -482,10 +484,13 @@ class _LoginScreenState extends State<LoginScreen>
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           r.label.tr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -494,6 +499,8 @@ class _LoginScreenState extends State<LoginScreen>
                         const SizedBox(height: 2),
                         Text(
                           r.desc.tr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,

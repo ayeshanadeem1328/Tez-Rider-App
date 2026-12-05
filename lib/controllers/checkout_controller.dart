@@ -109,12 +109,31 @@ class CheckoutController extends GetxController {
 
   bool get hasPrescriptionItems => cart.cartItems.any(_itemNeedsPrescription);
 
+  /// Any medicine in the cart: the customer must attach a prescription photo
+  /// or tick the responsibility declaration.
+  bool get needsPrescriptionOrDeclaration => hasMedicineItems || hasPrescriptionItems;
+
+  /// True once a photo is attached or the declaration is ticked.
+  bool get prescriptionRequirementMet =>
+      prescriptionImage.value != null || medicineDeclarationAccepted.value;
+
   Future<void> pickPrescription(ImageSource source) async {
-    final x = await ImagePicker().pickImage(source: source, maxWidth: 1800, imageQuality: 85);
-    if (x == null) return;
-    final name = x.name.toLowerCase();
-    prescriptionExt = name.endsWith('.png') ? 'png' : 'jpg';
-    prescriptionImage.value = await x.readAsBytes();
+    try {
+      final x = await ImagePicker().pickImage(source: source, maxWidth: 1800, imageQuality: 85);
+      if (x == null) return; // cancelled
+      final name = x.name.toLowerCase();
+      prescriptionExt = name.endsWith('.png') ? 'png' : 'jpg';
+      prescriptionImage.value = await x.readAsBytes();
+    } catch (e) {
+      // Camera / gallery permission denied, or no camera (e.g. on a computer).
+      debugPrint('Prescription photo pick failed: $e');
+      Get.snackbar(
+        'Could not open the camera or gallery'.tr,
+        'Allow camera and photo access for Tez Rider in your phone settings, or tick the declaration instead.'.tr,
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+    }
   }
 
   void clearPrescription() => prescriptionImage.value = null;
@@ -380,13 +399,11 @@ class CheckoutController extends GetxController {
           'Use your current location or pick your delivery point on the map so a rider can reach you.');
       return false;
     }
-    if (hasPrescriptionItems && prescriptionImage.value == null) {
-      _warn('Prescription Required',
-          "Some medicines in your cart need a doctor's prescription. Please attach a clear photo of it.");
-      return false;
-    }
-    if (hasMedicineItems && !medicineDeclarationAccepted.value) {
-      _warn('Declaration Required', 'Please accept the medicine responsibility declaration before proceeding.');
+    // Medicines: a prescription photo OR the ticked declaration. One of the
+    // two is required; the pharmacy reviews either before accepting.
+    if (needsPrescriptionOrDeclaration && !prescriptionRequirementMet) {
+      _warn('Prescription or declaration required'.tr,
+          'Attach a photo of your prescription, or tick the responsibility declaration.'.tr);
       return false;
     }
     return true;
@@ -442,12 +459,13 @@ class CheckoutController extends GetxController {
       }
 
       String? prescriptionPath;
-      if (hasPrescriptionItems) {
-        final bytes = prescriptionImage.value;
-        if (bytes == null) {
-          _warn('Prescription Required', 'Please attach a photo of your prescription.');
-          return const [];
-        }
+      if (needsPrescriptionOrDeclaration && !prescriptionRequirementMet) {
+        _warn('Prescription or declaration required'.tr,
+            'Attach a photo of your prescription, or tick the responsibility declaration.'.tr);
+        return const [];
+      }
+      final bytes = needsPrescriptionOrDeclaration ? prescriptionImage.value : null;
+      if (bytes != null) {
         prescriptionUploading.value = true;
         try {
           prescriptionPath = await PrescriptionService.uploadImage(bytes, ext: prescriptionExt);
@@ -538,7 +556,9 @@ class CheckoutController extends GetxController {
 
       for (var g = 0; g < shares.length; g++) {
         for (final entry in shares[g].group.entries) {
-          final needsRx = prescriptionPath != null && entry.value.any(_itemNeedsPrescription);
+          // Store orders with prescription medicines go to the pharmacy for
+          // review: with the photo, or with the customer's declaration.
+          final needsRx = entry.value.any(_itemNeedsPrescription);
           final vendorOrderId = await CheckoutService.createVendorOrder(
             orderId: orderIds[g].toString(),
             vendorId: entry.key,
@@ -549,10 +569,14 @@ class CheckoutController extends GetxController {
           );
           if (needsRx && vendorOrderId != null) {
             try {
-              await PrescriptionService.createForVendorOrder(
-                imagePath: prescriptionPath,
-                vendorOrderId: vendorOrderId,
-              );
+              if (prescriptionPath != null) {
+                await PrescriptionService.createForVendorOrder(
+                  imagePath: prescriptionPath,
+                  vendorOrderId: vendorOrderId,
+                );
+              } else {
+                await PrescriptionService.createDeclarationForVendorOrder(vendorOrderId: vendorOrderId);
+              }
             } catch (e) {
               debugPrint('Prescription record failed: $e');
               Get.snackbar('Prescription not attached'.tr,
