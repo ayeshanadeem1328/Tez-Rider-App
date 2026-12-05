@@ -17,8 +17,10 @@ import 'order_tracking_screen.dart';
 class EnhancedCheckoutScreen extends StatefulWidget {
   final CartController cart;
   final String customerId;
+  /// Recipient details when the order is sent as a gift (null otherwise).
+  final Map<String, dynamic>? gift;
 
-  const EnhancedCheckoutScreen({super.key, required this.cart, required this.customerId});
+  const EnhancedCheckoutScreen({super.key, required this.cart, required this.customerId, this.gift});
 
   @override
   State<EnhancedCheckoutScreen> createState() => _EnhancedCheckoutScreenState();
@@ -28,7 +30,7 @@ class _EnhancedCheckoutScreenState extends State<EnhancedCheckoutScreen> {
   static const Color _green = Color(0xFF1B5E20);
 
   late final String _tag = 'checkout_${identityHashCode(this)}';
-  late final CheckoutController ctrl = Get.put(CheckoutController(widget.cart), tag: _tag);
+  late final CheckoutController ctrl = Get.put(CheckoutController(widget.cart, gift: widget.gift), tag: _tag);
 
   @override
   void dispose() {

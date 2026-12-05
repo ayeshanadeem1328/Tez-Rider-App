@@ -12,6 +12,7 @@
   final bool isGift;
   final String? recipientName;
   final String? recipientPhone;
+  final String? recipientEmail;
   final String? giftMessage;
   
   final DateTime? createdAt;
@@ -29,6 +30,7 @@
     this.isGift = false,
     this.recipientName,
     this.recipientPhone,
+    this.recipientEmail,
     this.giftMessage,
     this.createdAt,
   });
@@ -47,6 +49,7 @@
       isGift: json['is_gift'] ?? false,
       recipientName: json['recipient_name'],
       recipientPhone: json['recipient_phone'],
+      recipientEmail: json['recipient_email'],
       giftMessage: json['gift_message'],
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at']) : null,
     );
@@ -66,6 +69,7 @@
       'is_gift': isGift,
       'recipient_name': recipientName,
       'recipient_phone': recipientPhone,
+      'recipient_email': recipientEmail,
       'gift_message': giftMessage,
     };
   }

@@ -21,7 +21,12 @@ import 'vendor_info_controller.dart';
 
 class CheckoutController extends GetxController {
   final CartController cart;
-  CheckoutController(this.cart);
+  /// Gift recipient details (is_gift, recipient_name/phone/email, gift_message).
+  final Map<String, dynamic>? gift;
+  CheckoutController(this.cart, {this.gift});
+
+  /// Gift order: the contact fields and the delivery point are the recipient's.
+  bool get isGift => gift?['is_gift'] == true;
 
   final nameCtrl = TextEditingController();
   final phoneCtrl = TextEditingController();
@@ -156,7 +161,8 @@ class CheckoutController extends GetxController {
     _loadLoyaltyStatus();
     _loadFeeConfig();
     _loadPricing();
-    useCurrentLocation();
+    // A gift goes to the recipient's address, not to where the sender is now.
+    if (!isGift) useCurrentLocation();
   }
 
   @override
@@ -179,6 +185,12 @@ class CheckoutController extends GetxController {
   }
 
   Future<void> _prefillContact() async {
+    if (isGift) {
+      nameCtrl.text = (gift?['recipient_name'] ?? '').toString();
+      phoneCtrl.text = (gift?['recipient_phone'] ?? '').toString();
+      emailCtrl.text = (gift?['recipient_email'] ?? '').toString();
+      return;
+    }
     final c = await CheckoutService.contactPrefill();
     emailCtrl.text = c.email;
     nameCtrl.text = c.name;
@@ -388,6 +400,11 @@ class CheckoutController extends GetxController {
       }
     }
 
+    if (isGift && (lat.value == null || lng.value == null)) {
+      _warn("Recipient's location required".tr,
+          "Pick the recipient's delivery location on the map so the rider can reach them.".tr);
+      return false;
+    }
     if (lat.value == null || lng.value == null) {
       try {
         var perm = await Geolocator.checkPermission();
@@ -423,8 +440,19 @@ class CheckoutController extends GetxController {
     isProcessing.value = true;
     try {
       final vendorGroups = CheckoutMath.groupByVendor(cart.cartItems);
-      final customerId =
-          await CheckoutService.saveCustomerProfile(name: nameCtrl.text.trim(), phone: phoneCtrl.text.trim());
+      // Gift: the contact fields are the recipient's, so the sender's own
+      // profile is left unchanged.
+      final customerId = isGift
+          ? await CheckoutService.currentCustomerId()
+          : await CheckoutService.saveCustomerProfile(name: nameCtrl.text.trim(), phone: phoneCtrl.text.trim());
+      final giftData = isGift
+          ? {
+              ...?gift,
+              'recipient_name': nameCtrl.text.trim(),
+              'recipient_phone': phoneCtrl.text.trim(),
+              'recipient_email': emailCtrl.text.trim().toLowerCase(),
+            }
+          : const <String, dynamic>{};
 
       for (final entry in vendorGroups.entries) {
         final quote = await AddonService().validateAndQuoteCart(
@@ -544,6 +572,7 @@ class CheckoutController extends GetxController {
           extra: {
             if (cashNote != null && cashNote! >= share.amount) 'cash_change_for': cashNote,
           },
+          gift: giftData,
         );
         orderIds.add(created['id']);
       }
@@ -605,7 +634,7 @@ class CheckoutController extends GetxController {
       final isRegular = await CouponService.rewardRegularCustomerIfEligible(
         customerId: customerId,
         email: CheckoutService.authEmail ?? emailCtrl.text.trim(),
-        name: nameCtrl.text.trim(),
+        name: isGift ? '' : nameCtrl.text.trim(),
       );
 
       cart.clear();

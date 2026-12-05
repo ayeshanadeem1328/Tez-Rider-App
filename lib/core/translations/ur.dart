@@ -28,6 +28,7 @@ const Map<String, String> urTranslations = {
   'send_as_gift': '🎁 بطور تحفہ بھیجیں',
   'recipient_name': 'وصول کنندہ کا نام',
   'recipient_phone': 'وصول کنندہ کا فون',
+  'recipient_email': 'وصول کنندہ کا ای میل',
   'gift_message': 'تحفہ کا پیغام (اختیاری)',
   'place_order': 'آرڈر کریں',
   'cart_empty': 'آپ کی ٹوکری خالی ہے',

@@ -28,6 +28,7 @@ const Map<String, String> enTranslations = {
   'send_as_gift': '🎁 Send as a Gift',
   'recipient_name': 'Recipient Name',
   'recipient_phone': 'Recipient Phone',
+  'recipient_email': 'Recipient Email',
   'gift_message': 'Gift Message (Optional)',
   'place_order': 'Place Order',
   'cart_empty': 'Your cart is empty',

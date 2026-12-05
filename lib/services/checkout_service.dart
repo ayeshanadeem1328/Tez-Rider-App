@@ -42,6 +42,17 @@ class CheckoutService {
     return null;
   }
 
+  /// The signed-in customer's users.id without changing their profile
+  /// (used for gift orders, where the contact fields hold the recipient).
+  static Future<dynamic> currentCustomerId() async {
+    final email = authEmail;
+    if (email == null || email.isEmpty) {
+      throw Exception('Please sign in again to place your order.');
+    }
+    final row = await _db.from('users').select('id').eq('email', email).order('id').limit(1).single();
+    return row['id'];
+  }
+
   static Future<dynamic> saveCustomerProfile({required String name, required String phone}) async {
     final email = authEmail;
     if (email == null || email.isEmpty) {
@@ -61,8 +72,13 @@ class CheckoutService {
     Map<String, dynamic> financial,
     Map<String, dynamic> delivery, {
     Map<String, dynamic> extra = const {},
+    Map<String, dynamic> gift = const {},
   }) async {
+    // Gift recipient fields are dropped last, so a gift order keeps its
+    // recipient whenever the gift columns exist.
     final attempts = [
+      if (gift.isNotEmpty && extra.isNotEmpty) {...core, ...financial, ...delivery, ...extra, ...gift},
+      if (gift.isNotEmpty) {...core, ...financial, ...delivery, ...gift},
       if (extra.isNotEmpty) {...core, ...financial, ...delivery, ...extra},
       {...core, ...financial, ...delivery},
       {...core, ...financial},

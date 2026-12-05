@@ -28,6 +28,7 @@ const Map<String, String> deTranslations = {
   'send_as_gift': '🎁 Als Geschenk senden',
   'recipient_name': 'Name des Empfängers',
   'recipient_phone': 'Telefon des Empfängers',
+  'recipient_email': 'E-Mail des Empfängers',
   'gift_message': 'Geschenknachricht (optional)',
   'place_order': 'Bestellung aufgeben',
   'cart_empty': 'Ihr Warenkorb ist leer',

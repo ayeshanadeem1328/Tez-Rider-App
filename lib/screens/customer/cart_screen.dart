@@ -29,7 +29,10 @@ class _CartScreenState extends State<CartScreen> {
 
   final TextEditingController _recNameCtrl = TextEditingController();
   final TextEditingController _recPhoneCtrl = TextEditingController();
+  final TextEditingController _recEmailCtrl = TextEditingController();
   final TextEditingController _giftMsgCtrl = TextEditingController();
+
+  static final RegExp _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   static const _purple = Color(0xFF1B5E20);
 
@@ -40,9 +43,30 @@ class _CartScreenState extends State<CartScreen> {
 
 
   void _showCheckoutSheet() {
+    Map<String, dynamic>? gift;
+    if (_isGift) {
+      final name = _recNameCtrl.text.trim();
+      final phone = _recPhoneCtrl.text.trim();
+      final email = _recEmailCtrl.text.trim().toLowerCase();
+      if (name.isEmpty || phone.isEmpty || !_emailRe.hasMatch(email)) {
+        Get.snackbar('Gift details required'.tr,
+            "Please enter the recipient's name, phone and a valid email.".tr,
+            backgroundColor: Colors.orange, colorText: Colors.white);
+        return;
+      }
+      final msg = _giftMsgCtrl.text.trim();
+      gift = {
+        'is_gift': true,
+        'recipient_name': name,
+        'recipient_phone': phone,
+        'recipient_email': email,
+        if (msg.isNotEmpty) 'gift_message': msg,
+      };
+    }
     Get.to(() => EnhancedCheckoutScreen(
       cart: cart,
       customerId: _supabase.auth.currentUser?.id ?? 'unknown',
+      gift: gift,
     ));
   }
 
@@ -307,6 +331,71 @@ class _CartScreenState extends State<CartScreen> {
                     textColor: ThemeColors.text,
                     textSubColor: ThemeColors.textSub,
                   ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                    decoration: BoxDecoration(
+                      color: ThemeColors.card,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('send_as_gift'.tr, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text('Perfect for overseas users surprising loved ones.'.tr, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        value: _isGift,
+                        activeThumbColor: _purple,
+                        onChanged: (val) => setState(() => _isGift = val),
+                      ),
+                  
+                      if (_isGift) ...[
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _recNameCtrl,
+                          decoration: InputDecoration(
+                            labelText: 'recipient_name'.tr,
+                            prefixIcon: const Icon(Icons.person_outline),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _recPhoneCtrl,
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            labelText: 'recipient_phone'.tr,
+                            prefixIcon: const Icon(Icons.phone_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _recEmailCtrl,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: InputDecoration(
+                            labelText: 'recipient_email'.tr,
+                            prefixIcon: const Icon(Icons.email_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _giftMsgCtrl,
+                          maxLines: 2,
+                          decoration: InputDecoration(
+                            labelText: 'gift_message'.tr,
+                            prefixIcon: const Icon(Icons.card_giftcard),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'The delivery OTP will be emailed to the recipient when the rider arrives.'.tr,
+                          style: TextStyle(fontSize: 12, color: ThemeColors.textSub),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -320,47 +409,6 @@ class _CartScreenState extends State<CartScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('send_as_gift'.tr, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('Perfect for overseas users surprising loved ones.'.tr, style: TextStyle(fontSize: 12, color: Colors.grey)),
-                    value: _isGift,
-                    activeThumbColor: _purple,
-                    onChanged: (val) => setState(() => _isGift = val),
-                  ),
-                  
-                  if (_isGift) ...[
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _recNameCtrl,
-                      decoration: InputDecoration(
-                        labelText: 'recipient_name'.tr,
-                        prefixIcon: const Icon(Icons.person_outline),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _recPhoneCtrl,
-                      keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        labelText: 'recipient_phone'.tr,
-                        prefixIcon: const Icon(Icons.phone_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _giftMsgCtrl,
-                      maxLines: 2,
-                      decoration: InputDecoration(
-                        labelText: 'gift_message'.tr,
-                        prefixIcon: const Icon(Icons.card_giftcard),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  const Divider(),
-                  const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -429,6 +477,7 @@ class _CartScreenState extends State<CartScreen> {
   void dispose() {
     _recNameCtrl.dispose();
     _recPhoneCtrl.dispose();
+    _recEmailCtrl.dispose();
     _giftMsgCtrl.dispose();
     super.dispose();
   }

@@ -30,8 +30,23 @@ class CheckoutContactSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gift = ctrl.isGift;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const CheckoutSectionTitle('Contact Details'),
+      if (gift) ...[
+        CheckoutSectionTitle('Recipient Details'.tr),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(children: [
+            Icon(Icons.card_giftcard, size: 16, color: green),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text("This order will be delivered to the recipient's address.".tr,
+                  style: TextStyle(fontSize: 12, color: green)),
+            ),
+          ]),
+        ),
+      ] else
+        const CheckoutSectionTitle('Contact Details'),
       TextField(controller: ctrl.nameCtrl, decoration: _field('Full name', Icons.person_outline)),
       const SizedBox(height: 12),
       TextField(
@@ -46,12 +61,13 @@ class CheckoutContactSection extends StatelessWidget {
         decoration: _field('Email address', Icons.email_outlined),
       ),
       const SizedBox(height: 25),
-      const CheckoutSectionTitle('Delivery Address'),
+      gift ? CheckoutSectionTitle("Recipient's Address".tr) : const CheckoutSectionTitle('Delivery Address'),
       TextField(
         controller: ctrl.addressCtrl,
         readOnly: true,
+        onTap: gift && ctrl.addressCtrl.text.trim().isEmpty ? onPickOnMap : null,
         decoration: _field(
-          'Select delivery location',
+          gift ? "Tap the map icon to pick the recipient's location".tr : 'Select delivery location',
           Icons.location_on,
           suffix: Row(mainAxisSize: MainAxisSize.min, children: [
             IconButton(icon: const Icon(Icons.my_location), onPressed: ctrl.useCurrentLocation),
