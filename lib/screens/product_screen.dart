@@ -11,6 +11,7 @@ import '../widgets/customer/store_favourite_button.dart';
 import 'customer/cart_screen.dart';
 import 'product_detail_screen.dart';
 import '../core/dynamic_translator.dart';
+import '../widgets/quick_add_addons_sheet.dart';
 
 class ProductScreen extends StatefulWidget {
   final Map vendor;
@@ -382,6 +383,7 @@ class _ProductScreenState extends State<ProductScreen> {
                             return;
                           }
                           cart.addItem(p.toJson());
+                          showQuickAddAddonsSheet(productId: p.id.toString(), name: p.name, vendorId: p.vendorId.toString(), category: p.category);
                           Get.snackbar(
                             'Added to Cart'.tr,
                             '${p.name.trd} ${'added successfully'.trd}',

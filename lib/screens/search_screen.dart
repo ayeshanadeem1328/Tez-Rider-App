@@ -13,6 +13,7 @@ import 'product_detail_screen.dart';
 import '../core/dynamic_translator.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/customer/customer_home_palette.dart';
+import '../widgets/quick_add_addons_sheet.dart';
 
 // Same scheme as the customer home page.
 const _kPurple = CustomerHomePalette.green;
@@ -697,6 +698,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       'image_url': imageUrl,
                       'vendor_id': p['vendor_id'],
                     });
+                    showQuickAddAddonsSheet(productId: (p['id'] ?? '').toString(), name: p['name'].toString(), vendorId: p['vendor_id']?.toString(), category: p['category']?.toString());
                     Get.snackbar(
                       '',
                       '${p['name'].toString().trd} ${'added!'.trd} 🛒',

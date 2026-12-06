@@ -9,6 +9,7 @@ import '../../screens/product_detail_screen.dart';
 import '../../screens/product_screen.dart';
 import '../app_network_image.dart';
 import '../category_icon.dart';
+import '../quick_add_addons_sheet.dart';
 
 class CustomerProductCard extends StatelessWidget {
   final dynamic product;
@@ -187,6 +188,7 @@ class CustomerProductCard extends StatelessWidget {
                                 'image_url': p.imageUrl,
                                 'vendor_id': p.vendorId,
                               });
+                              showQuickAddAddonsSheet(productId: p.id.toString(), name: p.name, vendorId: p.vendorId.toString(), category: p.category);
                               Get.snackbar(
                                 '',
                                 '${p.name.trd} ${'added to cart!'.trd} 🛒',
