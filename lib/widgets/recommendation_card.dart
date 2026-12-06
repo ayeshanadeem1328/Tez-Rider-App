@@ -4,6 +4,7 @@ import 'app_network_image.dart';
 import '../../models/product_model.dart';
 import '../../controllers/cart_controller.dart';
 import '../core/dynamic_translator.dart';
+import 'quick_add_addons_sheet.dart';
 
 class RecommendationCard extends StatelessWidget {
   final ProductModel product;
@@ -99,6 +100,7 @@ class RecommendationCard extends StatelessWidget {
                         'product_id': product.id,
                         'image_url': product.imageUrl,
                       });
+                      showQuickAddAddonsSheet(productId: product.id.toString(), name: product.name, vendorId: product.vendorId.toString(), category: product.category);
                       Get.snackbar(
                         'Added to Cart'.tr,
                         '${product.name.trd} ${'added successfully!'.trd}',

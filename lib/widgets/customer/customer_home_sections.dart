@@ -21,6 +21,7 @@ import '../pressable_scale.dart';
 import 'customer_categories_bar.dart';
 import 'customer_home_palette.dart';
 import '../category_icon.dart';
+import '../quick_add_addons_sheet.dart';
 
 class CustomerHomeHeader extends StatelessWidget {
   final String userName;
@@ -723,6 +724,7 @@ void customerQuickAdd(CartController cart, ProductModel p, Color green) {
     'image_url': p.imageUrl,
     'vendor_id': p.vendorId,
   });
+  showQuickAddAddonsSheet(productId: p.id.toString(), name: p.name, vendorId: p.vendorId.toString(), category: p.category);
   Get.snackbar(
     '',
     '${p.name.trd} ${'added to cart!'.trd} 🛒',

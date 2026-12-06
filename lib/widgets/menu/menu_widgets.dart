@@ -4,6 +4,7 @@ import '../../controllers/cart_controller.dart';
 import '../../models/product_model.dart';
 import '../../screens/product_detail_screen.dart';
 import '../app_network_image.dart';
+import '../quick_add_addons_sheet.dart';
 
 class MenuSectionBanner {
   final String key;
@@ -258,6 +259,7 @@ class ShopMenuItemCard extends StatelessWidget {
                               return;
                             }
                             cart.addItem(product.toJson());
+                            showQuickAddAddonsSheet(productId: product.id.toString(), name: product.name, vendorId: product.vendorId.toString(), category: product.category);
                             Get.snackbar(
                               'Added to Cart'.tr,
                               '${product.name} added successfully',
