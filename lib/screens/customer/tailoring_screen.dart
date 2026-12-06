@@ -209,7 +209,7 @@ class _TailoringScreenState extends State<TailoringScreen> {
             ? shops[_selectedShopIndex]
             : null;
 
-    if (shop != null && shop['accepting_orders'] == false) {
+    if (shop != null && _tailorCtrl.isShopBusy(shop)) {
       Get.snackbar(
         'Shop Closed'.tr,
         'This tailor is currently on holiday / closed. Please choose another shop.'.tr,

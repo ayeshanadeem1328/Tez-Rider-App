@@ -428,6 +428,24 @@ class CheckoutController extends GetxController {
           'Please tick the medicine responsibility declaration. A prescription photo is optional.'.tr);
       return false;
     }
+    // A store that is switched off or outside its opening hours cannot
+    // take the order.
+    final closed = await CheckoutService.closedVendors(_cartVendorIds);
+    if (closed.isNotEmpty) {
+      final c = closed.first;
+      final name = (c['name'] ?? '').toString();
+      final open = (c['opening_time'] ?? '').toString();
+      final close = (c['closing_time'] ?? '').toString();
+      final switchedOff = c['is_store_open'] == false;
+      _warn(
+        'Store closed'.tr,
+        switchedOff || open.isEmpty || close.isEmpty
+            ? '@store is closed right now. Remove its items or try again later.'.trParams({'store': name})
+            : '@store is closed right now. Opening hours: @open - @close.'
+                .trParams({'store': name, 'open': open, 'close': close}),
+      );
+      return false;
+    }
     return true;
   }
 

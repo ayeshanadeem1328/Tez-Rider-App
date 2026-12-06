@@ -51,6 +51,10 @@ class VendorTailorBusyCard extends StatelessWidget {
               backgroundColor: AppColors.catTailoring,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              // The app theme gives buttons full width; inside this Row that
+              // left no room for the text, so keep this one compact.
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               elevation: 0,
             ),
@@ -82,6 +86,23 @@ class VendorTailorBusyCard extends StatelessWidget {
         }
       }
     } catch (_) {}
+
+    // The server copy is what customers see, so it wins over the phone copy.
+    if (vid != null) {
+      try {
+        final row = await _supabase
+            .from('tailoring_vendor_profiles')
+            .select('is_active, busy_until, busy_reason, avg_days')
+            .eq('vendor_id', vid)
+            .maybeSingle();
+        if (row != null) {
+          accepting = row['is_active'] != false;
+          busyReason = (row['busy_reason'] ?? busyReason).toString();
+          avgDays = (row['avg_days'] as num?)?.toInt() ?? avgDays;
+          busyUntil = row['busy_until'] == null ? null : DateTime.tryParse(row['busy_until'].toString());
+        }
+      } catch (_) {}
+    }
 
     if (!context.mounted) return;
     final reasonCtrl = TextEditingController(text: busyReason);
@@ -229,14 +250,29 @@ class VendorTailorBusyCard extends StatelessWidget {
                         }),
                       );
                       if (vid != null) {
+                        final base = {
+                          'vendor_id': vid,
+                          'shop_name': _storeName,
+                          'is_active': accepting,
+                        };
                         try {
+                          // Busy range is kept on the server so customers see it
+                          // and bookings are refused until busy_until.
                           await _supabase.from('tailoring_vendor_profiles').upsert({
-                            'vendor_id': vid,
-                            'shop_name': _storeName,
-                            'holiday_dates': busyStr != null ? [busyStr] : [],
-                            'is_active': accepting,
+                            ...base,
+                            'busy_until': busyStr,
+                            'busy_reason': reasonCtrl.text.trim().isEmpty ? null : reasonCtrl.text.trim(),
+                            'avg_days': avgDays,
                           }, onConflict: 'vendor_id');
-                        } catch (_) {}
+                        } catch (_) {
+                          // Busy columns not migrated yet: keep the old behaviour.
+                          try {
+                            await _supabase.from('tailoring_vendor_profiles').upsert({
+                              ...base,
+                              'holiday_dates': busyStr != null ? [busyStr] : [],
+                            }, onConflict: 'vendor_id');
+                          } catch (_) {}
+                        }
                       }
                       if (ctx.mounted) Navigator.pop(ctx);
                       Get.snackbar(

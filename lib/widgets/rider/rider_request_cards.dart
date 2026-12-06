@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import '../../theme/app_theme.dart';
+import '../customer/customer_home_palette.dart';
 
 class RiderDeliveryOfferCard extends StatefulWidget {
   final Map<String, dynamic> offer;
@@ -98,9 +99,9 @@ class _RiderDeliveryOfferCardState extends State<RiderDeliveryOfferCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35), width: 1.5),
+        border: Border.all(color: CustomerHomePalette.greenLight.withValues(alpha: 0.35), width: 1.5),
         boxShadow: [
-          BoxShadow(color: AppColors.primary.withValues(alpha: 0.10), blurRadius: 16, offset: const Offset(0, 6)),
+          BoxShadow(color: CustomerHomePalette.greenLight.withValues(alpha: 0.10), blurRadius: 16, offset: const Offset(0, 6)),
         ],
       ),
       child: Padding(
@@ -114,10 +115,10 @@ class _RiderDeliveryOfferCardState extends State<RiderDeliveryOfferCard> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.10),
+                    color: CustomerHomePalette.greenLight.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.delivery_dining_rounded, color: AppColors.primary, size: 24),
+                  child: const Icon(Icons.delivery_dining_rounded, color: CustomerHomePalette.greenLight, size: 24),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -128,7 +129,7 @@ class _RiderDeliveryOfferCardState extends State<RiderDeliveryOfferCard> {
                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.textPrimary)),
                       if (o['auto_assigned'] == true)
                         Text('Nearest rider — confirm before the timer ends'.tr,
-                            style: TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w700)),
+                            style: TextStyle(color: CustomerHomePalette.greenLight, fontSize: 11, fontWeight: FontWeight.w700)),
                       if (o['delivery_speed'] == 'express')
                         Text('EXPRESS'.tr,
                             style: TextStyle(color: AppColors.warning, fontSize: 11, fontWeight: FontWeight.w800)),
@@ -138,17 +139,17 @@ class _RiderDeliveryOfferCardState extends State<RiderDeliveryOfferCard> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: (urgent ? AppColors.error : AppColors.primary).withValues(alpha: 0.10),
+                    color: (urgent ? AppColors.error : CustomerHomePalette.greenLight).withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.timer_rounded, size: 14, color: urgent ? AppColors.error : AppColors.primary),
+                    Icon(Icons.timer_rounded, size: 14, color: urgent ? AppColors.error : CustomerHomePalette.greenLight),
                     const SizedBox(width: 4),
                     Text(expired ? 'Expired' : '${left}s',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
-                          color: urgent ? AppColors.error : AppColors.primary,
+                          color: urgent ? AppColors.error : CustomerHomePalette.greenLight,
                         )),
                   ]),
                 ),
@@ -194,7 +195,7 @@ class _RiderDeliveryOfferCardState extends State<RiderDeliveryOfferCard> {
                   child: ElevatedButton(
                     onPressed: widget.busy || expired ? null : widget.onAccept,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: CustomerHomePalette.greenLight,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       minimumSize: const Size.fromHeight(44),
@@ -294,7 +295,7 @@ class RiderOrderRequestCard extends StatelessWidget {
                   'PKR ${order['amount'] ?? 0}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
-                    color: AppColors.primary,
+                    color: CustomerHomePalette.greenLight,
                     fontSize: 16,
                   ),
                 ),
@@ -330,7 +331,7 @@ class RiderOrderRequestCard extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: onAccept,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: CustomerHomePalette.greenLight,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -395,12 +396,12 @@ class RiderTailoringRequestCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.catTailoring.withValues(alpha: 0.10),
+                    color: CustomerHomePalette.greenLight.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
                     Icons.dry_cleaning_rounded,
-                    color: AppColors.catTailoring,
+                    color: CustomerHomePalette.greenLight,
                     size: 22,
                   ),
                 ),
@@ -434,24 +435,24 @@ class RiderTailoringRequestCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: AppColors.catTailoring.withValues(alpha: 0.08),
+                color: CustomerHomePalette.greenLight.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.info_outline_rounded,
-                    color: AppColors.catTailoring,
+                    color: CustomerHomePalette.greenLight,
                     size: 14,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       isToCustomer
-                          ? 'Deliver stitched clothes to customer'
-                          : 'Pickup unstitched clothes from customer',
+                          ? 'Deliver stitched clothes to customer'.tr
+                          : 'Pickup unstitched clothes from customer'.tr,
                       style: const TextStyle(
-                        color: AppColors.catTailoring,
+                        color: CustomerHomePalette.greenLight,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -467,7 +468,7 @@ class RiderTailoringRequestCard extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: onAccept,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.catTailoring,
+                  backgroundColor: CustomerHomePalette.greenLight,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(

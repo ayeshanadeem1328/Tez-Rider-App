@@ -91,13 +91,18 @@ class TailoringController extends GetxController {
     final List<Map<String, dynamic>> resolved = [];
 
     try {
+      // Every profile is loaded, also the ones not taking bookings, so a busy
+      // shop shows as busy instead of being re-added below as open.
       final rows = await _supabase
           .from('tailoring_vendor_profiles')
           .select('*')
-          .eq('is_active', true)
           .order('rating', ascending: false);
       for (final r in List<Map<String, dynamic>>.from(rows)) {
-        resolved.add(r);
+        resolved.add({
+          ...r,
+          'accepting_orders': r['is_active'] != false && r['accepting_orders'] != false,
+          'busy_reason': r['busy_reason'] ?? '',
+        });
       }
     } catch (_) {}
 
@@ -354,6 +359,18 @@ class TailoringController extends GetxController {
       );
       return true;
     } catch (e) {
+      // Server refused: the tailor switched off bookings or is busy.
+      if (e.toString().contains('not taking bookings')) {
+        Get.snackbar(
+          'Shop Closed'.tr,
+          'This tailor is not taking bookings right now.'.tr,
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        await loadNearbyShops();
+        return false;
+      }
       Get.snackbar(
         'Error'.tr,
         'Failed to request tailoring: $e',

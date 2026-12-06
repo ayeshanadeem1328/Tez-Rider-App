@@ -42,6 +42,22 @@ class CheckoutService {
     return null;
   }
 
+  /// Stores in the cart that are switched off or outside their opening hours
+  /// right now (server time, Pakistan). Empty when all are open, or when the
+  /// server check is not installed yet.
+  static Future<List<Map<String, dynamic>>> closedVendors(List<int> vendorIds) async {
+    if (vendorIds.isEmpty) return const [];
+    try {
+      final res = await _db.rpc('tez_closed_vendors', params: {'p_vendor_ids': vendorIds});
+      if (res is List) {
+        return res.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (e) {
+      debugPrint('CheckoutService.closedVendors: $e');
+    }
+    return const [];
+  }
+
   /// The signed-in customer's users.id without changing their profile
   /// (used for gift orders, where the contact fields hold the recipient).
   static Future<dynamic> currentCustomerId() async {

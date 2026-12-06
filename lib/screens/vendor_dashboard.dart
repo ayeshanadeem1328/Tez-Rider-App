@@ -16,6 +16,7 @@ import '../widgets/portal_charts.dart';
 import '../widgets/vendor/vendor_order_card.dart';
 import '../widgets/vendor/vendor_profile_tab.dart';
 import '../widgets/vendor/vendor_tailor_busy_card.dart';
+import '../widgets/vendor_store_status.dart';
 import 'chat_rooms_screen.dart';
 import 'splash_screen.dart';
 import 'vendor/vendor_analytics_screen.dart';
@@ -385,6 +386,16 @@ class _VendorDashboardState extends State<VendorDashboard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Column(children: [const ProfileCompletionBanner(), _storeHeroBanner(active.length, deliveredCount)]),
+                    const SizedBox(height: 16),
+                    // Quick controls on Home: store open / closed with hours, and
+                    // for tailors the Busy / No more bookings mode.
+                    const VendorStoreStatusCard(),
+                    Obx(() => vendorCtrl.isTailor.value
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: VendorTailorBusyCard(storeName: _storeName, vendorCtrl: vendorCtrl),
+                          )
+                        : const SizedBox.shrink()),
                     const SizedBox(height: 16),
                     _vendorKpiGrid(
                       wide: wide,

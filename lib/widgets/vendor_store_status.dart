@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/user_lookup.dart';
 import '../theme/app_theme.dart';
@@ -98,9 +99,9 @@ class _VendorStoreStatusCardState extends State<VendorStoreStatusCard> {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_open ? 'Store is OPEN' : 'Store is CLOSED',
+              Text(_open ? 'Store is OPEN'.tr : 'Store is CLOSED'.tr,
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-              Text(_open ? 'Customers can order from you.' : 'New orders are paused.',
+              Text(_open ? 'Customers can order from you.'.tr : 'New orders are paused.'.tr,
                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             ]),
           ),
@@ -120,7 +121,7 @@ class _VendorStoreStatusCardState extends State<VendorStoreStatusCard> {
             child: OutlinedButton.icon(
               onPressed: _saving ? null : () => _pick(true),
               icon: const Icon(Icons.wb_sunny_outlined, size: 16),
-              label: Text('Opens $_openT'),
+              label: Text('Opens @time'.trParams({'time': _openT})),
             ),
           ),
           const SizedBox(width: 10),
@@ -128,10 +129,15 @@ class _VendorStoreStatusCardState extends State<VendorStoreStatusCard> {
             child: OutlinedButton.icon(
               onPressed: _saving ? null : () => _pick(false),
               icon: const Icon(Icons.nightlight_outlined, size: 16),
-              label: Text('Closes $_closeT'),
+              label: Text('Closes @time'.trParams({'time': _closeT})),
             ),
           ),
         ]),
+        const SizedBox(height: 8),
+        Text(
+          'Customers can order only between these times. Set the same opening and closing time to stay open 24 hours.'.tr,
+          style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+        ),
       ]),
     );
   }
