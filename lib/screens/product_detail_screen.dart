@@ -17,6 +17,7 @@ import '../core/dynamic_translator.dart';
 import '../utils/product_variants.dart';
 import '../widgets/addon_choice_list.dart';
 import '../widgets/category_icon.dart';
+import '../widgets/item_addons_section.dart';
 import '../widgets/reviews/product_reviews_section.dart';
 
 // Same scheme as the customer home page (emerald / mint / peach).
@@ -735,6 +736,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ),
                           ]),
                     ),
+                  );
+                }),
+
+                // Once this product is in the cart, show its add-ons here
+                // too (same widget and cart line as the cart page), so the
+                // customer can add extras without leaving the product.
+                Obx(() {
+                  final idx = cartCtrl.cartItems.indexWhere((e) =>
+                      e['name'] == name &&
+                      e['selected_size'] == _selectedSize &&
+                      e['selected_color'] == _selectedColor);
+                  if (idx < 0) return const SizedBox.shrink();
+                  final item = cartCtrl.cartItems[idx];
+                  return ItemAddonsSection(
+                    key: ValueKey('detail_addons_${item['product_id']}_${item['selected_size']}_${item['selected_color']}'),
+                    itemIndex: idx,
+                    item: item,
+                    showSuggestions: false,
+                    onAddonChanged: () { if (mounted) setState(() {}); },
                   );
                 }),
               ]),
